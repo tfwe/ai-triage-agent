@@ -35,6 +35,7 @@ eval/recordings/public-*.jsonl
 !eval/recordings/public-ornith-r3-holdout.jsonl
 !eval/recordings/public-deepseek-holdout.jsonl
 !eval/recordings/public-gpt6luna-holdout.jsonl
+!eval/recordings/public-ornith-r4-holdout.jsonl
 
 # Stage-4b real-vendor holdout (independent-judge redraw). The per-draw
 # recordings, judge-verdict sidecars and per-draw result files ARE committed:
