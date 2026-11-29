@@ -38,9 +38,9 @@ Definitions:
 
 **Caveat on the rule baseline.** The rule marker list was written and tuned against this same synthetic corpus. Its 100% is an upper bound on this dataset, not an estimate of how rules perform on real alerts. The agent's 90.3% is measured on the same data.
 
-Rule latency varies between runs: the table uses the `agent.txt` run, and `rules-baseline.txt` (a separate rules-only run) reports 2.6 ms p50 and 11.7 ms p95. Treat rule latency as order-of-magnitude only. Replay latencies are not latency measurements (see below).
+Rule latency varies between runs: the table uses the `agent.txt` run, and `rules-baseline.txt` (a separate rules-only run) reports 2.8 ms p50 and 11.5 ms p95. Treat rule latency as order-of-magnitude only. Replay latencies are not latency measurements (see below).
 
-**Latency rows are uncorroborated offline.** The wall-clock figures above (Rules 1.3 ms p50 / 3.2 ms p95, rules-baseline 2.6 ms p50 / 11.7 ms p95, Agent 28.7 s p50 / 117.7 s p95) are original hardware wall-clock recorded in `eval/results/agent.txt` and `eval/results/rules-baseline.txt`; they are non-reproducible in offline replay and excluded from CI checks.
+**Latency rows are uncorroborated offline.** The wall-clock figures above (Rules 1.3 ms p50 / 3.2 ms p95, rules-baseline 2.8 ms p50 / 11.5 ms p95, Agent 28.7 s p50 / 117.7 s p95) are original hardware wall-clock recorded in `eval/results/agent.txt` and `eval/results/rules-baseline.txt`; they are non-reproducible in offline replay and excluded from CI checks.
 
 ### Real-vendor holdout (redrawn r1-r3, 37 cases)
 
