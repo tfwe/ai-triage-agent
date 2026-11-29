@@ -10,6 +10,75 @@ A Python agent that triages SOC alerts. It parses vendor logs into a SQLite tria
 - Optionally calls `check_ip_reputation` (AbuseIPDB). With no key configured, the tool returns an "unavailable" message and the agent decides from local telemetry.
 - Returns a `TriageAction`: `decision`, `confidence_score` (1-100), `reasoning`, `recommended_playbook`.
 
+## Example output
+
+One case from the committed public-dataset holdout run
+(`eval/results/public-holdout-ornith-r3.json` and
+`eval/results/public-holdout-ornith-r3.txt`: local model
+`ornith-1.5-35b-a3b-apex-i-nanoplus`, cases=14 split=holdout, recorded
+2026-11-26). Everything below is copied verbatim from those two files.
+
+Run header, plus the per-case line the eval prints for
+`BOTIOT-192-168-100-147`, a NetFlow case whose expected decision is
+`ISOLATE_HOST` (the latency shown is the wall-clock measurement of the
+original run, which replay does not reproduce):
+
+```
+mode=record model=ornith-1.5-35b-a3b-apex-i-nanoplus cases=14 split=holdout dataset=1a55263e23499af0 at 2026-11-26T09:06:11Z
+  [ok ] BOTIOT-192-168-100-147           expected=ISOLATE_HOST agent=ISOLATE_HOST (501.2s, 7 tools, 16503 tok)
+```
+
+The decision the agent returned for that case, as stored in the result JSON:
+`ISOLATE_HOST` with confidence 72, a recommended playbook, and 1 of 1
+expected evidence signatures surfaced in its tool results:
+
+```json
+{
+  "id": "BOTIOT-192-168-100-147",
+  "expected": "ISOLATE_HOST",
+  "decision": "ISOLATE_HOST",
+  "confidence": 72,
+  "playbook": "Isolate 192.168.100.147 from the network. Preserve forensic images, review running processes and scheduled tasks, hunt for lateral-movement tooling and credential dumps, rotate all credentials associated with the host, and correlate with the destination host 192.168.100.3 to determine whether the HTTP service was successfully abused.",
+  "latency_ms": 501151.18750883266,
+  "tokens": 16503,
+  "cost_usd": 0.0,
+  "prompt_tokens": 10590,
+  "completion_tokens": 5913,
+  "tool_calls": 7,
+  "turns": 3,
+  "evidence_found": 1,
+  "evidence_total": 1,
+  "error": null
+}
+```
+
+At the end of the run the eval prints the summary table
+(`eval/results/public-holdout-ornith-r3.txt`, verbatim):
+
+```
+mode=record model=ornith-1.5-35b-a3b-apex-i-nanoplus cases=14 split=holdout dataset=1a55263e23499af0 at 2026-11-26T09:06:11Z
+
+  metric                             rules           agent
+  ------------------------------------------------------
+  Decision accuracy                   9/14            8/14
+  Accuracy                           64.3%           57.1%
+  False-positive rate               100.0%           80.0%
+  False positives                      5/5             4/5
+  Missed detections                    0/9             2/9
+  Latency p50                      72.3 ms      34538.2 ms
+  Latency p95                     725.9 ms     498943.0 ms
+  Mean tokens / alert                  n/a         27529.8
+  Evidence recall                      n/a          100.0%
+  Crashed runs                           0               0
+  Cost (run)                       $0.0000         $0.0000
+  Cost / 1,000 alerts                $0.00           $0.00
+```
+
+Replaying the committed recording
+(`eval/recordings/public-ornith-r3-holdout.jsonl`, command in
+"Reproducing the numbers offline" below) reproduces the decisions and token
+counts of this run exactly, with no model, GPU or network access.
+
 ## Measured results
 
 Source: `eval/results/agent.txt` (agent and rules, same run) and `eval/results/rules-baseline.txt` (rules only). Both score the same 31 cases against the same case databases (dataset digest `2a6921379ee5370b`).
