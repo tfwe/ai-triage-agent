@@ -417,13 +417,14 @@ result artifacts (`eval/results/public-holdout-deepseek.json` and
 (`eval/recordings/public-deepseek-holdout.jsonl` and
 `eval/recordings/public-gpt6luna-holdout.jsonl`), which replay offline
 against the 14 committed holdout case databases. The committed,
-offline-replayable local draw on this holdout is ornith-r3:
+offline-replayable local draws on this holdout are ornith-r3 and ornith-r4:
 
 | Draw | Accuracy | Mean tokens per alert | Backed by |
 |---|---|---|---|
 | ornith-r3 (2026-11-26, committed recording) | 8/14 (57.1%) | 27,529.8 | `eval/recordings/public-ornith-r3-holdout.jsonl` + `eval/results/public-holdout-ornith-r3.json` |
+| ornith-r4 (2026-11-29, committed recording) | 9/14 (64.3%) | 22,729.2 | `eval/recordings/public-ornith-r4-holdout.jsonl` + `eval/results/public-holdout-ornith-r4.json` |
 
-CI replays it with 0 mismatches (command below). The latency row is
+CI replays both with 0 mismatches (commands below). The latency row is
 uncorroborated offline — original hardware wall-clock from
 `eval/results/public-*-holdout*.txt` (Rules 43.4 ms p50 and 4.8-46.7 ms
 across runs; Local 35B 47.3 s; DeepSeek 33.1 s; GPT-6-Luna 10.0 s);
@@ -431,14 +432,18 @@ non-reproducible in offline replay.
 
 Run-to-run noise is real at temperature 0.1 and is reported rather than
 smoothed: over the same holdout cases and databases the local model scored
-9/14 and then 11/14, and then 8/14 in a third draw recorded 2026-11-26; all
-three runs are committed (`public-holdout-ornith.txt`,
-`public-holdout-ornith-final.txt`, `public-holdout-ornith-r3.txt`). Read the
+9/14 and then 11/14 on 2026-11-22, 8/14 in a third draw recorded 2026-11-26,
+and 9/14 in a fourth draw recorded 2026-11-29; all four runs are committed
+(`public-holdout-ornith.txt`, `public-holdout-ornith-final.txt`,
+`public-holdout-ornith-r3.txt`, `public-holdout-ornith-r4.txt`). Read the
 table as one draw each, and the local lead as "level with or slightly ahead",
-not as a settled two-case margin. DeepSeek's second holdout run (9/14)
+not as a settled two-case margin. The r4 draw landed exactly on the rules
+baseline at 9/14, which is the strongest single argument for the honest-noise
+framing: the local model's draws span 8/14 to 11/14 and include one level
+with rules. DeepSeek's second holdout run (9/14)
 [uncorroborated — run not committed] was never committed, so only its single
 8/14 draw is on file; the noise claim
-therefore rests on the local model's three runs.
+therefore rests on the local model's four runs.
 
 The third draw is also the first whose behaviour can be reproduced exactly.
 The client passes seed 7 and temperature 0.1, and the three draws taken on
@@ -467,8 +472,8 @@ The 8/14 draw therefore has zero crashed runs, and the crashes in the
 earlier draws came from the client and server handling of looping turns,
 not from the decisions the model made on the other cases. The holdout
 contains victim-mislabelled cases (see `eval/datasets/README.md`), so
-"level with or slightly ahead" still describes the local model across three
-draws at 8/14, 9/14 and 11/14 against rules at 9/14.
+"level with or slightly ahead" still describes the local model across four
+draws at 8/14, 9/14, 9/14 and 11/14 against rules at 9/14.
 
 The shape of the result is what matters: on bare flows every approach lands in a narrow band, two hosted models cost $2.31 to $2.51 per 1,000 alerts for no accuracy gain over a model running locally for nothing, and the rule baseline fires on every benign case in the holdout. Evidence recall is 100% for all three models, so the failure is not that they did not look; the flow evidence under-determines the label. The synthetic set, where each case carries alerts, endpoint events and firewall records, is the setting where the agent reaches 90.3%.
 
@@ -502,15 +507,23 @@ LLM_MODE=replay REPLAY_PATH=eval/recordings/public-ornith-r3-holdout.jsonl \
   .venv/bin/python -m eval.run_evals --mode replay \
   --dataset eval/datasets/public.json --split holdout \
   --cases-dir data/public/cases --no-build --label ci-replay-ornith-r3
+
+# 4. replay the committed ornith-r4 public-holdout recording. Same story as
+#    command 3; CI replays it with 0 mismatches against the results JSON,
+#    latency fields excluded.
+LLM_MODE=replay REPLAY_PATH=eval/recordings/public-ornith-r4-holdout.jsonl \
+  .venv/bin/python -m eval.run_evals --mode replay \
+  --dataset eval/datasets/public.json --split holdout \
+  --cases-dir data/public/cases --no-build --label ci-replay-ornith-r4
 ```
 
 #### Optional: rebuilding from external archives or uncommitted recordings (not committed in repo)
 
 The database-rebuild commands below need material that is not in the
 repository: source archives that are gitignored (download instructions and
-mirrors are in `eval/datasets/README.md`). The committed deepseek, gpt6luna
-and ornith-r3 holdout recordings replay offline against the committed case
-databases without those archives.
+mirrors are in `eval/datasets/README.md`). The committed deepseek, gpt6luna,
+ornith-r3 and ornith-r4 holdout recordings replay offline against the
+committed case databases without those archives.
 
 ```bash
 # one-time: build the case databases from the source archives (both gitignored;

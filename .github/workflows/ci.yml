@@ -81,6 +81,34 @@ jobs:
           --cases-dir data/public/cases --no-build
           --label ci-replay-ornith-r4
 
+      - name: Replay the committed deepseek holdout recording
+        # Replays eval/recordings/public-deepseek-holdout.jsonl against the
+        # 14 holdout case databases committed under data/public/cases. Offline,
+        # no model, no API key; prices are applied locally, not in CI. Label
+        # is distinct from the synthetic replay.
+        env:
+          LLM_MODE: replay
+          REPLAY_PATH: eval/recordings/public-deepseek-holdout.jsonl
+        run: >-
+          python -m eval.run_evals --mode replay
+          --dataset eval/datasets/public.json --split holdout
+          --cases-dir data/public/cases --no-build
+          --label ci-replay-deepseek
+
+      - name: Replay the committed gpt6luna holdout recording
+        # Replays eval/recordings/public-gpt6luna-holdout.jsonl against the
+        # 14 holdout case databases committed under data/public/cases. Offline,
+        # no model, no API key; prices are applied locally, not in CI. Label
+        # is distinct from the synthetic replay.
+        env:
+          LLM_MODE: replay
+          REPLAY_PATH: eval/recordings/public-gpt6luna-holdout.jsonl
+        run: >-
+          python -m eval.run_evals --mode replay
+          --dataset eval/datasets/public.json --split holdout
+          --cases-dir data/public/cases --no-build
+          --label ci-replay-gpt6luna
+
   verify-holdout:
     runs-on: ubuntu-latest
     env:
