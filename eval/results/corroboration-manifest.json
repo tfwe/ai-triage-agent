@@ -52,7 +52,7 @@
       "notes": "Census claim 3; CORROBORATED (pass-11 flag was bundle omission only; files committed at 9c08748a)."
     },
     {
-      "claim": "Synthetic wall-clock latencies - Rules 1.3 ms p50 / 3.2 ms p95 (rules-baseline.txt: 2.6 ms p50 / 11.7 ms p95), Agent 28.7 s p50 / 117.7 s p95",
+      "claim": "Synthetic wall-clock latencies - Rules 1.3 ms p50 / 3.2 ms p95 (rules-baseline.txt: 2.8 ms p50 / 11.5 ms p95), Agent 28.7 s p50 / 117.7 s p95",
       "readme_location": "Measured results table L22-L23, prose L41",
       "classification": "uncorroborated",
       "artifacts": [
