@@ -16,7 +16,7 @@ One case from the committed public-dataset holdout run
 (`eval/results/public-holdout-ornith-r3.json` and
 `eval/results/public-holdout-ornith-r3.txt`: local model
 `ornith-1.5-35b-a3b-apex-i-nanoplus`, cases=14 split=holdout, recorded
-2026-11-26). Everything below is copied verbatim from those two files.
+2026-11-26). Excerpted verbatim from those two files (one case shown).
 
 Run header, plus the per-case line the eval prints for
 `BOTIOT-192-168-100-147`, a NetFlow case whose expected decision is
@@ -31,6 +31,8 @@ mode=record model=ornith-1.5-35b-a3b-apex-i-nanoplus cases=14 split=holdout data
 The decision the agent returned for that case, as stored in the result JSON:
 `ISOLATE_HOST` with confidence 72, a recommended playbook, and 1 of 1
 expected evidence signatures surfaced in its tool results:
+
+This block is the eval harness's per-case record (confidence, playbook and evidence counts), not the agent's `TriageAction` fields named in the earlier bullet list; the agent's reasoning text and full tool trace are in the committed recording `eval/recordings/public-ornith-r3-holdout.jsonl`.
 
 ```json
 {
