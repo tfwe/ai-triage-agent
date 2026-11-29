@@ -58,3 +58,27 @@ jobs:
           --dataset eval/datasets/public.json --split holdout
           --cases-dir data/public/cases --no-build
           --label ci-replay-ornith-r3
+
+  verify-holdout:
+    runs-on: ubuntu-latest
+    env:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-lock.txt
+
+      - name: Verify holdout metrics
+        # Recomputes the holdout metrics from the committed recording and
+        # fails if they drift from the committed results. Offline: no model,
+        # no API key, no network.
+        run: python scripts/verify_holdout_metrics.py
