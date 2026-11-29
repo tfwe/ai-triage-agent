@@ -31,5 +31,5 @@ USER agentuser
 ENTRYPOINT ["python", "docker-entrypoint.py"]
 
 # By default, replay the recorded eval run: no model and no network required
-CMD ["python", "-m", "eval.run_evals", "--mode", "replay"]
+CMD ["python", "-m", "eval.run_evals", "--mode", "replay", "--label", "docker-replay"]
 
