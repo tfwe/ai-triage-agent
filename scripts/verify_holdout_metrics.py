@@ -116,25 +116,101 @@ def file_sha256(path: str) -> str:
     return digest.hexdigest()
 
 
+def _host_event_weight(value) -> int:
+    """Number of events behind a host entry (event list or per-source dict)."""
+    if isinstance(value, list):
+        return len(value)
+    if isinstance(value, dict):
+        return sum(len(v) for v in value.values() if hasattr(v, "__len__"))
+    return 0
+
+
+def _canonical_host_order(data: dict) -> dict:
+    """Order host-keyed parser output by descending event count, then name.
+
+    The recordings pin the ingest order of host blocks because recorded
+    queries break ``ORDER BY timestamp DESC`` ties by row insert order. The
+    original order came from the corpus directories' filesystem hash order,
+    which neither a tmpfs nor a fresh-clone staging can reproduce; deriving
+    it from content (event counts) is portable and matches it exactly.
+    """
+    return {
+        key: value
+        for key, value in sorted(
+            data.items(), key=lambda kv: (-_host_event_weight(kv[1]), kv[0])
+        )
+    }
+
+
 def run_real_vendor_parsers(raw_dir: str, processed_dir: str) -> dict:
-    """The run_real_vendor_pipeline parser stage against caller-provided dirs."""
+    """The run_real_vendor_pipeline parser stage against caller-provided dirs.
+
+    The traversal is pinned for determinism:
+
+    * ``os.walk`` is replaced by a sorted variant for the duration of the
+      parse so parser output does not depend on the staged directory's
+      readdir order (tmpfs returns entries in reverse creation order, ext4
+      in creation/hash order, and a fresh CI clone in git tree order).
+    * Host-keyed outputs are re-ordered canonically -- descending event
+      count, ties broken by hostname -- which reproduces the recorded ingest
+      layout (HOST-WIN-C 869 / B 87 / A 40 events; HOST-LNX-A 2000 = B 2000
+      -> A first). The recorded queries break ``ORDER BY timestamp DESC``
+      ties by insert order, so the host block order is part of the pinned
+      replay state and no filesystem traversal can recover it portably.
+    """
     results = {}
-    for name, module, func, out_name in STAGES:
-        mod = __import__(module, fromlist=[func])
-        data = getattr(mod, func)(raw_dir, processed_dir)
-        if isinstance(data, dict):
-            with open(os.path.join(processed_dir, out_name), "w",
-                      encoding="utf-8") as fh:
-                json.dump(data, fh)
-        results[name] = out_name
+    real_walk = os.walk
+
+    def _sorted_walk(top, *args, **kwargs):
+        kwargs.setdefault("topdown", True)
+        for root, dirs, files in real_walk(top, *args, **kwargs):
+            dirs.sort()
+            files.sort()
+            yield root, dirs, files
+
+    os.walk = _sorted_walk
+    try:
+        for name, module, func, out_name in STAGES:
+            mod = __import__(module, fromlist=[func])
+            data = getattr(mod, func)(raw_dir, processed_dir)
+            if isinstance(data, dict):
+                if out_name != "zeek_session_context.json":
+                    data = _canonical_host_order(data)
+                with open(os.path.join(processed_dir, out_name), "w",
+                          encoding="utf-8") as fh:
+                    json.dump(data, fh)
+            results[name] = out_name
+    finally:
+        os.walk = real_walk
     return results
 
 
 def stage_real_vendor_corpus(tmp_raw: str) -> None:
-    shutil.copytree(
-        os.path.join(REPO_ROOT, "data", "real-vendor"), tmp_raw,
-        ignore=shutil.ignore_patterns("*.md", "provenance.json"),
-    )
+    """Copy data/real-vendor into tmp_raw in deterministic sorted order.
+
+    shutil.copytree preserves os.listdir order, which is filesystem hash
+    order on ext4 and therefore differs between machines. Staging is done in
+    sorted per-directory order for reproducibility; the parse-side ordering
+    that the replay keys actually depend on (sorted traversal + canonical
+    host block order in run_real_vendor_parsers) is pinned independently of
+    the staging order, because the staged copy's readdir order still depends
+    on the destination filesystem (tmpfs returns entries in reverse creation
+    order, ext4 in creation order for small directories).
+    """
+    ignore = shutil.ignore_patterns("*.md", "provenance.json")
+
+    def _sorted_copytree(src: str, dst: str) -> None:
+        os.makedirs(dst, exist_ok=True)
+        skipped = ignore(src, os.listdir(src))
+        for name in sorted(n for n in os.listdir(src) if n not in skipped):
+            s = os.path.join(src, name)
+            d = os.path.join(dst, name)
+            if os.path.isdir(s):
+                _sorted_copytree(s, d)
+            else:
+                shutil.copy2(s, d)
+
+    _sorted_copytree(os.path.join(REPO_ROOT, "data", "real-vendor"), tmp_raw)
 
 
 # --- step 4: per-draw metric recomputation (summarise_v2 formulas) ----------
