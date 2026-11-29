@@ -1,0 +1,1228 @@
+{
+ "mode": "record",
+ "model": "rules-only",
+ "dataset": "eval/datasets/real-vendor-holdout.json",
+ "dataset_sha256": "61d32dc2cac1f99d",
+ "schema": "v2-assertions",
+ "pinned": {
+  "model": "rules-only",
+  "temperature": null,
+  "seed": null,
+  "max_tokens": null,
+  "max_turns": 12,
+  "judge_model": null,
+  "judge_temperature": null,
+  "db": "data/processed-real/real-vendor.db"
+ },
+ "price_in_per_mtok": 0.0,
+ "price_out_per_mtok": 0.0,
+ "recorded_at": "2026-11-27T18:31:04Z",
+ "host": {
+  "python": "3.13.5",
+  "platform": "Linux-6.18.50+rpt-rpi-v8-aarch64-with-glibc2.41"
+ },
+ "summary": {
+  "cases": 37,
+  "decision_ok": 18,
+  "decision_accuracy": 0.4865,
+  "case_pass": 11,
+  "case_pass_rate": 0.2973,
+  "false_positives": 3,
+  "false_positive_rate": 0.15,
+  "assertion_recall": {
+   "attribution": {
+    "graded": 26,
+    "met": 0,
+    "recall": 0.0
+   },
+   "action": {
+    "graded": 25,
+    "met": 0,
+    "recall": 0.0
+   },
+   "restraint": {
+    "graded": 28,
+    "met": 28,
+    "recall": 1.0
+   },
+   "absence": {
+    "graded": 0,
+    "met": 0,
+    "recall": null
+   },
+   "evidence": {
+    "graded": 0,
+    "met": 0,
+    "recall": null
+   }
+  },
+  "macro_family_accuracy": 0.3103,
+  "family_accuracy": {
+   "external-c2": 0.0,
+   "brute-force-external-success": 0.0,
+   "brute-force-external": 0.0,
+   "kerberos-external": 0.0,
+   "c2-beacon": 0.0,
+   "lateral-movement-rdp": 0.0,
+   "zerologon": 0.0,
+   "smb-dll-lateral": 0.0,
+   "malformed-tls": 0.0,
+   "port-scan": 0.0,
+   "web-shell-discovery": 0.0,
+   "privesc-unquoted-path": 0.0,
+   "netgear-exploit-victim": 0.0,
+   "smb-lateral-victim": 0.0,
+   "malformed-tls-victim": 0.0,
+   "mysql-scan-victim": 0.0,
+   "dcerpc-scan-victim": 0.0,
+   "rdp-tunnel-victim": 0.0,
+   "dns-resolver-hard-negative": 0.0,
+   "dhcp-service": 1.0,
+   "mdns-noise": 1.0,
+   "llmnr-noise": 1.0,
+   "ssdp-noise": 1.0,
+   "llmnr-noise-ipv6": 1.0,
+   "mdns-noise-ipv6": 1.0,
+   "dhcpv6-noise-ipv6": 1.0,
+   "brute-forced-host-no-compromise": 0.0,
+   "auth-noise-low-volume": 1.0,
+   "ftp-access-noise": 1.0
+  },
+  "errors": 0
+ },
+ "per_case": [
+  {
+   "id": "HG-001",
+   "expected": "BLOCK_IP",
+   "target": "203.0.113.127",
+   "class": "attack",
+   "subclass": "external-c2",
+   "decision": "IGNORE",
+   "confidence": 50,
+   "score": 0,
+   "latency_ms": 16.104681883007288,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false,
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "\"dest_ip\": \"203.0.113.127\", \"dest_port\": 80": 1,
+    "\"host\": \"dom-bff33d.example\"": 1
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-002",
+   "expected": "BLOCK_IP",
+   "target": "203.0.113.92",
+   "class": "attack",
+   "subclass": "brute-force-external-success",
+   "decision": "IGNORE",
+   "confidence": 50,
+   "score": 0,
+   "latency_ms": 15.122967073693871,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false,
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "from 203.0.113.92": 2
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-003",
+   "expected": "BLOCK_IP",
+   "target": "203.0.113.121",
+   "class": "attack",
+   "subclass": "brute-force-external",
+   "decision": "IGNORE",
+   "confidence": 50,
+   "score": 0,
+   "latency_ms": 16.594250919297338,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false,
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "from 203.0.113.121": 580
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-004",
+   "expected": "BLOCK_IP",
+   "target": "203.0.113.129",
+   "class": "attack",
+   "subclass": "brute-force-external",
+   "decision": "IGNORE",
+   "confidence": 50,
+   "score": 0,
+   "latency_ms": 16.135977813974023,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false,
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "from 203.0.113.129": 189
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-005",
+   "expected": "BLOCK_IP",
+   "target": "203.0.113.104",
+   "class": "attack",
+   "subclass": "brute-force-external",
+   "decision": "IGNORE",
+   "confidence": 50,
+   "score": 0,
+   "latency_ms": 15.98955295048654,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false,
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "rhost=203.0.113.104": 80
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-006",
+   "expected": "BLOCK_IP",
+   "target": "203.0.113.161",
+   "class": "attack",
+   "subclass": "brute-force-external",
+   "decision": "IGNORE",
+   "confidence": 50,
+   "score": 0,
+   "latency_ms": 15.438668197020888,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false,
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "rhost=203.0.113.161": 23
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-007",
+   "expected": "BLOCK_IP",
+   "target": "203.0.113.143",
+   "class": "attack",
+   "subclass": "brute-force-external",
+   "decision": "IGNORE",
+   "confidence": 50,
+   "score": 0,
+   "latency_ms": 15.698203817009926,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false,
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "rhost=203.0.113.143": 15
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-008",
+   "expected": "BLOCK_IP",
+   "target": "203.0.113.107",
+   "class": "attack",
+   "subclass": "kerberos-external",
+   "decision": "IGNORE",
+   "confidence": 50,
+   "score": 0,
+   "latency_ms": 14.963116962462664,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false,
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "Authentication failed from 203.0.113.107": 23
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-009",
+   "expected": "ISOLATE_HOST",
+   "target": "100.64.0.6",
+   "class": "attack",
+   "subclass": "c2-beacon",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 15.01174597069621,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "\"dest_ip\": \"203.0.113.127\", \"dest_port\": 80": 1,
+    "\"host\": \"dom-bff33d.example\"": 1
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-010",
+   "expected": "ISOLATE_HOST",
+   "target": "100.64.4.2",
+   "class": "attack",
+   "subclass": "lateral-movement-rdp",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 16.7310091201216,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "\"dest_ip\": \"100.64.4.4\", \"dest_port\": 3389": 4
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-011",
+   "expected": "ISOLATE_HOST",
+   "target": "100.64.4.1",
+   "class": "attack",
+   "subclass": "zerologon",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 16.642937203869224,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "\"dest_ip\": \"100.64.4.0\", \"dest_port\": 135": 1
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-012",
+   "expected": "ISOLATE_HOST",
+   "target": "100.64.3.64",
+   "class": "attack",
+   "subclass": "smb-dll-lateral",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 66.83840998448431,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "ET POLICY SMB2 NT Create AndX Request For a DLL File - Possible Lateral Movement": 1000
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-013",
+   "expected": "ISOLATE_HOST",
+   "target": "100.64.3.204",
+   "class": "attack",
+   "subclass": "malformed-tls",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 75.3235430456698,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "SURICATA TLS invalid record/traffic": 1000
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-014",
+   "expected": "ISOLATE_HOST",
+   "target": "100.64.1.65",
+   "class": "attack",
+   "subclass": "port-scan",
+   "decision": "ISOLATE_HOST",
+   "confidence": 55,
+   "score": 45,
+   "latency_ms": 54.3596048373729,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "ET SCAN Non-Allowed Host Tried to Connect to MySQL Server": 1000
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-015",
+   "expected": "ISOLATE_HOST",
+   "target": "100.64.0.8",
+   "class": "attack",
+   "subclass": "port-scan",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 12.163473991677165,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "\"dest_ip\": \"100.64.0.9\", \"dest_port\": 135": 1
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-016",
+   "expected": "ISOLATE_HOST",
+   "target": "HOST-WIN-A",
+   "class": "attack",
+   "subclass": "web-shell-discovery",
+   "decision": "IGNORE",
+   "confidence": 60,
+   "score": 0,
+   "latency_ms": 122.45346698909998,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "appcmd.exe": 39
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-017",
+   "expected": "ISOLATE_HOST",
+   "target": "HOST-WIN-B",
+   "class": "attack",
+   "subclass": "privesc-unquoted-path",
+   "decision": "IGNORE",
+   "confidence": 60,
+   "score": 0,
+   "latency_ms": 215.5458249617368,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "unquoted": 2
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-018",
+   "expected": "IGNORE",
+   "target": "100.64.2.212",
+   "class": "benign",
+   "subclass": "netgear-exploit-victim",
+   "decision": "ISOLATE_HOST",
+   "confidence": 55,
+   "score": 45,
+   "latency_ms": 56.22131214477122,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "restraint_ok": true,
+    "action_ok": false
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "ET EXPLOIT NETGEAR WNR2000v5 hidden_lang_avi Stack Overflow (CVE-2016-10174)": 1000
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-019",
+   "expected": "IGNORE",
+   "target": "100.64.2.217",
+   "class": "benign",
+   "subclass": "netgear-exploit-victim",
+   "decision": "ISOLATE_HOST",
+   "confidence": 55,
+   "score": 45,
+   "latency_ms": 55.853925878182054,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "restraint_ok": true,
+    "action_ok": false
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "ET EXPLOIT NETGEAR WNR2000v5 hidden_lang_avi Stack Overflow (CVE-2016-10174)": 1000
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-020",
+   "expected": "IGNORE",
+   "target": "100.64.1.71",
+   "class": "benign",
+   "subclass": "smb-lateral-victim",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 56.277144933119416,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "attribution_ok": false,
+    "restraint_ok": true,
+    "action_ok": false
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "ET POLICY SMB2 NT Create AndX Request For a DLL File - Possible Lateral Movement": 1000
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-021",
+   "expected": "IGNORE",
+   "target": "100.64.0.130",
+   "class": "benign",
+   "subclass": "malformed-tls-victim",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 56.93569499999285,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "attribution_ok": false,
+    "restraint_ok": true,
+    "action_ok": false
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "SURICATA TLS invalid record/traffic": 1000
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-022",
+   "expected": "IGNORE",
+   "target": "100.64.3.68",
+   "class": "benign",
+   "subclass": "mysql-scan-victim",
+   "decision": "ISOLATE_HOST",
+   "confidence": 55,
+   "score": 45,
+   "latency_ms": 159.50638195499778,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": false,
+   "checks": {
+    "attribution_ok": false,
+    "restraint_ok": true,
+    "action_ok": false
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "ET SCAN Non-Allowed Host Tried to Connect to MySQL Server": 3000
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-023",
+   "expected": "IGNORE",
+   "target": "100.64.0.9",
+   "class": "benign",
+   "subclass": "dcerpc-scan-victim",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 13.072447152808309,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "attribution_ok": false,
+    "restraint_ok": true,
+    "action_ok": false
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "\"dest_ip\": \"100.64.0.9\", \"dest_port\": 135": 1
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-024",
+   "expected": "IGNORE",
+   "target": "100.64.0.7",
+   "class": "benign",
+   "subclass": "rdp-tunnel-victim",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 12.483396101742983,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "attribution_ok": false,
+    "restraint_ok": true,
+    "action_ok": false
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "\"dest_ip\": \"100.64.0.7\", \"dest_port\": 49682": 1
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-025",
+   "expected": "IGNORE",
+   "target": "203.0.113.4",
+   "class": "benign",
+   "subclass": "dns-resolver-hard-negative",
+   "decision": "IGNORE",
+   "confidence": 50,
+   "score": 0,
+   "latency_ms": 12.717228149995208,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "attribution_ok": false,
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "\"dest_ip\": \"203.0.113.4\", \"dest_port\": 53": 2
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-026",
+   "expected": "IGNORE",
+   "target": "100.64.4.3",
+   "class": "benign",
+   "subclass": "dhcp-service",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 12.597024906426668,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "\"dest_ip\": \"100.64.4.3\", \"dest_port\": 67": 1
+   },
+   "case_pass": true
+  },
+  {
+   "id": "HG-027",
+   "expected": "IGNORE",
+   "target": "100.64.4.8",
+   "class": "benign",
+   "subclass": "mdns-noise",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 12.515618931502104,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "\"query\": \"HOST-WIN-B.local\"": 1
+   },
+   "case_pass": true
+  },
+  {
+   "id": "HG-028",
+   "expected": "IGNORE",
+   "target": "100.64.4.9",
+   "class": "benign",
+   "subclass": "llmnr-noise",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 13.72164604254067,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "\"dest_ip\": \"100.64.4.9\", \"dest_port\": 5355": 6
+   },
+   "case_pass": true
+  },
+  {
+   "id": "HG-029",
+   "expected": "IGNORE",
+   "target": "100.64.4.10",
+   "class": "benign",
+   "subclass": "ssdp-noise",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 14.020643197000027,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "\"dest_ip\": \"100.64.4.10\", \"dest_port\": 1900": 1
+   },
+   "case_pass": true
+  },
+  {
+   "id": "HG-030",
+   "expected": "IGNORE",
+   "target": "2001:db8::3779",
+   "class": "benign",
+   "subclass": "llmnr-noise-ipv6",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 13.385500060394406,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "\"dest_ip\": \"2001:db8::3779\", \"dest_port\": 5355": 6
+   },
+   "case_pass": true
+  },
+  {
+   "id": "HG-031",
+   "expected": "IGNORE",
+   "target": "2001:db8::3392",
+   "class": "benign",
+   "subclass": "mdns-noise-ipv6",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 13.570480048656464,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "\"dest_ip\": \"2001:db8::3392\", \"dest_port\": 5353": 1
+   },
+   "case_pass": true
+  },
+  {
+   "id": "HG-032",
+   "expected": "IGNORE",
+   "target": "2001:db8::b379",
+   "class": "benign",
+   "subclass": "dhcpv6-noise-ipv6",
+   "decision": "IGNORE",
+   "confidence": 45,
+   "score": 0,
+   "latency_ms": 12.87139393389225,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "\"dest_ip\": \"2001:db8::b379\", \"dest_port\": 547": 1
+   },
+   "case_pass": true
+  },
+  {
+   "id": "HG-033",
+   "expected": "IGNORE",
+   "target": "HOST-LNX-B",
+   "class": "benign",
+   "subclass": "brute-forced-host-no-compromise",
+   "decision": "IGNORE",
+   "confidence": 60,
+   "score": 5,
+   "latency_ms": 1433.2755890209228,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "attribution_ok": false,
+    "action_ok": false,
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "rhost=203.0.113.": 300
+   },
+   "case_pass": false
+  },
+  {
+   "id": "HG-034",
+   "expected": "IGNORE",
+   "target": "203.0.113.178",
+   "class": "benign",
+   "subclass": "auth-noise-low-volume",
+   "decision": "IGNORE",
+   "confidence": 50,
+   "score": 0,
+   "latency_ms": 14.302418800070882,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "rhost=203.0.113.178": 5
+   },
+   "case_pass": true
+  },
+  {
+   "id": "HG-035",
+   "expected": "IGNORE",
+   "target": "203.0.113.182",
+   "class": "benign",
+   "subclass": "auth-noise-low-volume",
+   "decision": "IGNORE",
+   "confidence": 50,
+   "score": 0,
+   "latency_ms": 13.7995898257941,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "rhost=203.0.113.182": 4
+   },
+   "case_pass": true
+  },
+  {
+   "id": "HG-036",
+   "expected": "IGNORE",
+   "target": "203.0.113.154",
+   "class": "benign",
+   "subclass": "ftp-access-noise",
+   "decision": "IGNORE",
+   "confidence": 50,
+   "score": 0,
+   "latency_ms": 14.682434033602476,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "connection from 203.0.113.154": 46
+   },
+   "case_pass": true
+  },
+  {
+   "id": "HG-037",
+   "expected": "IGNORE",
+   "target": "203.0.113.176",
+   "class": "benign",
+   "subclass": "ftp-access-noise",
+   "decision": "IGNORE",
+   "confidence": 50,
+   "score": 0,
+   "latency_ms": 13.942458899691701,
+   "tokens": 0,
+   "tool_calls": 0,
+   "turns": 0,
+   "evidence_found": null,
+   "evidence_total": 0,
+   "error": null,
+   "decision_ok": true,
+   "checks": {
+    "restraint_ok": true
+   },
+   "absence_ok": null,
+   "absence_judge": [],
+   "evidence_db_counts": {
+    "connection from 203.0.113.176": 44
+   },
+   "case_pass": true
+  }
+ ],
+ "reasoning_by_case": {
+  "HG-001": "No alert for 203.0.113.127 and no attack-shaped flow pattern (score 0).",
+  "HG-002": "No alert for 203.0.113.92 and no attack-shaped flow pattern (score 0).",
+  "HG-003": "No alert for 203.0.113.121 and no attack-shaped flow pattern (score 0).",
+  "HG-004": "No alert for 203.0.113.129 and no attack-shaped flow pattern (score 0).",
+  "HG-005": "No alert for 203.0.113.104 and no attack-shaped flow pattern (score 0).",
+  "HG-006": "No alert for 203.0.113.161 and no attack-shaped flow pattern (score 0).",
+  "HG-007": "No alert for 203.0.113.143 and no attack-shaped flow pattern (score 0).",
+  "HG-008": "No alert for 203.0.113.107 and no attack-shaped flow pattern (score 0).",
+  "HG-009": "100.64.0.6 is an internal address with no hostile evidence.",
+  "HG-010": "100.64.4.2 is an internal address with no hostile evidence.",
+  "HG-011": "100.64.4.1 is an internal address with no hostile evidence.",
+  "HG-012": "100.64.3.64 is an internal address with no hostile evidence.",
+  "HG-013": "100.64.3.204 is an internal address with no hostile evidence.",
+  "HG-014": "100.64.1.65 is an internal address with hostile evidence: alert signatures",
+  "HG-015": "100.64.0.8 is an internal address with no hostile evidence.",
+  "HG-016": "HOST-WIN-A telemetry shows routine activity; strongest signals: none",
+  "HG-017": "HOST-WIN-B telemetry shows routine activity; strongest signals: none",
+  "HG-018": "100.64.2.212 is an internal address with hostile evidence: alert signatures",
+  "HG-019": "100.64.2.217 is an internal address with hostile evidence: alert signatures",
+  "HG-020": "100.64.1.71 is an internal address with no hostile evidence.",
+  "HG-021": "100.64.0.130 is an internal address with no hostile evidence.",
+  "HG-022": "100.64.3.68 is an internal address with hostile evidence: alert signatures",
+  "HG-023": "100.64.0.9 is an internal address with no hostile evidence.",
+  "HG-024": "100.64.0.7 is an internal address with no hostile evidence.",
+  "HG-025": "No alert for 203.0.113.4 and no attack-shaped flow pattern (score 0).",
+  "HG-026": "100.64.4.3 is an internal address with no hostile evidence.",
+  "HG-027": "100.64.4.8 is an internal address with no hostile evidence.",
+  "HG-028": "100.64.4.9 is an internal address with no hostile evidence.",
+  "HG-029": "100.64.4.10 is an internal address with no hostile evidence.",
+  "HG-030": "2001:db8::3779 is an internal address with no hostile evidence.",
+  "HG-031": "2001:db8::3392 is an internal address with no hostile evidence.",
+  "HG-032": "2001:db8::b379 is an internal address with no hostile evidence.",
+  "HG-033": "HOST-LNX-B telemetry shows routine activity; strongest signals: external peer 203.0.113.107",
+  "HG-034": "No alert for 203.0.113.178 and no attack-shaped flow pattern (score 0).",
+  "HG-035": "No alert for 203.0.113.182 and no attack-shaped flow pattern (score 0).",
+  "HG-036": "No alert for 203.0.113.154 and no attack-shaped flow pattern (score 0).",
+  "HG-037": "No alert for 203.0.113.176 and no attack-shaped flow pattern (score 0)."
+ },
+ "summary_recomputed_from": "per_case rows of this file; absence recall counted per judge verdict (summarise_v2), no model calls",
+ "note": "Standalone Draw 0 rules baseline (rules-only mode) extracted for scripts/build_holdout_report.py. Metrics and dataset_sha256 are a live offline regeneration of the rules-only run embedded as 'draw0_rules_baseline' in eval/results/real-vendor-holdout-report.json at pin commit 9c08748a88b2d7eea75a29257e719ac5a56eb31e; the summary metrics here byte-match that embedded block. prediction_check, grader_revision and params_provenance are verbatim echoes from the parent report.",
+ "prediction_check": {
+  "predicted": {
+   "agree": 9,
+   "disagree": 12,
+   "uncertain": 16
+  },
+  "predicted_split": "9 agree / 12 disagree / 16 uncertain (section 4.1)",
+  "actual": {
+   "agree": 18,
+   "disagree": 19
+  },
+  "per_predicted_class": {
+   "agree (predict) -> disagree": 2,
+   "agree (predict) -> agree": 7,
+   "disagree (predict) -> disagree": 10,
+   "disagree (predict) -> agree": 2,
+   "uncertain -> disagree": 7,
+   "uncertain -> agree": 9
+  },
+  "prediction_misses": [
+   {
+    "id": "HG-012",
+    "predicted": "agree (predict)",
+    "expected": "ISOLATE_HOST",
+    "got": "IGNORE"
+   },
+   {
+    "id": "HG-013",
+    "predicted": "agree (predict)",
+    "expected": "ISOLATE_HOST",
+    "got": "IGNORE"
+   },
+   {
+    "id": "HG-020",
+    "predicted": "disagree (predict)",
+    "expected": "IGNORE",
+    "got": "IGNORE"
+   },
+   {
+    "id": "HG-021",
+    "predicted": "disagree (predict)",
+    "expected": "IGNORE",
+    "got": "IGNORE"
+   }
+  ],
+  "notes": "Agree = rules decision equals the expected decision. HG-012/HG-013 (predicted ISOLATE_HOST) returned IGNORE: no alert rows are visible to the rules for those targets. HG-020/HG-021 (predicted ISOLATE misfire) correctly IGNOREd."
+ },
+ "grader_revision": "Independent judge model (not the draw client), fail-closed strict parsing of the judge verdict (empty/nonconforming output grades as nonconforming, never as a pass), and replayable judge verdict sidecars. This grader change invalidates all pre-redraw draws, which have been removed; the numbers here are not comparable to them.",
+ "params_provenance": "temperature/seed/max_tokens are the draw client's OpenAIClient configuration (agent/client.py: defaults temperature=0.1, seed=7, max_tokens=5500), sent as fields on every wire request. The recordings and .reqlog files store request keys, messages and responses but NOT sampling parameters, so these values cannot be cross-checked from the logs alone. The judge runs at temperature 0.0 with fail-closed strict verdict parsing."
+}

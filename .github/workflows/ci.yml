@@ -21,6 +21,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
 
+      - name: Install + import check
+        # Proves `pip install -e .` works: the setuptools packages/py-modules
+        # declared in pyproject.toml must exist and import. --no-deps keeps
+        # this offline; runtime deps were installed in the previous step.
+        run: |
+          pip install -e . --no-deps
+          python -c "import agent.core, agent.rules, parsers, parsers.schemas, database, config, eval"
+          pip uninstall -y ai-triage-agent
+
       - name: Run the test suite
         # Every test builds its own scratch data. No model, no GPU, no API key,
         # no network: the corpus is rendered and parsed inside the tests.
@@ -58,3 +67,68 @@ jobs:
           --dataset eval/datasets/public.json --split holdout
           --cases-dir data/public/cases --no-build
           --label ci-replay-ornith-r3
+
+      - name: Replay the committed r4 holdout recording
+        # Replays eval/recordings/public-ornith-r4-holdout.jsonl against the
+        # 14 holdout case databases committed under data/public/cases. Offline,
+        # no model, no API key. Label is distinct from the synthetic replay.
+        env:
+          LLM_MODE: replay
+          REPLAY_PATH: eval/recordings/public-ornith-r4-holdout.jsonl
+        run: >-
+          python -m eval.run_evals --mode replay
+          --dataset eval/datasets/public.json --split holdout
+          --cases-dir data/public/cases --no-build
+          --label ci-replay-ornith-r4
+
+      - name: Replay the committed deepseek holdout recording
+        # Replays eval/recordings/public-deepseek-holdout.jsonl against the
+        # 14 holdout case databases committed under data/public/cases. Offline,
+        # no model, no API key; prices are applied locally, not in CI. Label
+        # is distinct from the synthetic replay.
+        env:
+          LLM_MODE: replay
+          REPLAY_PATH: eval/recordings/public-deepseek-holdout.jsonl
+        run: >-
+          python -m eval.run_evals --mode replay
+          --dataset eval/datasets/public.json --split holdout
+          --cases-dir data/public/cases --no-build
+          --label ci-replay-deepseek
+
+      - name: Replay the committed gpt6luna holdout recording
+        # Replays eval/recordings/public-gpt6luna-holdout.jsonl against the
+        # 14 holdout case databases committed under data/public/cases. Offline,
+        # no model, no API key; prices are applied locally, not in CI. Label
+        # is distinct from the synthetic replay.
+        env:
+          LLM_MODE: replay
+          REPLAY_PATH: eval/recordings/public-gpt6luna-holdout.jsonl
+        run: >-
+          python -m eval.run_evals --mode replay
+          --dataset eval/datasets/public.json --split holdout
+          --cases-dir data/public/cases --no-build
+          --label ci-replay-gpt6luna
+
+  verify-holdout:
+    runs-on: ubuntu-latest
+    env:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-lock.txt
+
+      - name: Verify holdout metrics
+        # Recomputes the holdout metrics from the committed recording and
+        # fails if they drift from the committed results. Offline: no model,
+        # no API key, no network.
+        run: python scripts/verify_holdout_metrics.py

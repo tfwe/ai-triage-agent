@@ -10,6 +10,77 @@ A Python agent that triages SOC alerts. It parses vendor logs into a SQLite tria
 - Optionally calls `check_ip_reputation` (AbuseIPDB). With no key configured, the tool returns an "unavailable" message and the agent decides from local telemetry.
 - Returns a `TriageAction`: `decision`, `confidence_score` (1-100), `reasoning`, `recommended_playbook`.
 
+## Example output
+
+One case from the committed public-dataset holdout run
+(`eval/results/public-holdout-ornith-r3.json` and
+`eval/results/public-holdout-ornith-r3.txt`: local model
+`ornith-1.5-35b-a3b-apex-i-nanoplus`, cases=14 split=holdout, recorded
+2026-11-26). Excerpted verbatim from those two files (one case shown).
+
+Run header, plus the per-case line the eval prints for
+`BOTIOT-192-168-100-147`, a NetFlow case whose expected decision is
+`ISOLATE_HOST` (the latency shown is the wall-clock measurement of the
+original run, which replay does not reproduce):
+
+```
+mode=record model=ornith-1.5-35b-a3b-apex-i-nanoplus cases=14 split=holdout dataset=1a55263e23499af0 at 2026-11-26T09:06:11Z
+  [ok ] BOTIOT-192-168-100-147           expected=ISOLATE_HOST agent=ISOLATE_HOST (501.2s, 7 tools, 16503 tok)
+```
+
+The decision the agent returned for that case, as stored in the result JSON:
+`ISOLATE_HOST` with confidence 72, a recommended playbook, and 1 of 1
+expected evidence signatures surfaced in its tool results:
+
+This block is the eval harness's per-case record (confidence, playbook and evidence counts), not the agent's `TriageAction` fields named in the earlier bullet list; the agent's reasoning text and full tool trace are in the committed recording `eval/recordings/public-ornith-r3-holdout.jsonl`.
+
+```json
+{
+  "id": "BOTIOT-192-168-100-147",
+  "expected": "ISOLATE_HOST",
+  "decision": "ISOLATE_HOST",
+  "confidence": 72,
+  "playbook": "Isolate 192.168.100.147 from the network. Preserve forensic images, review running processes and scheduled tasks, hunt for lateral-movement tooling and credential dumps, rotate all credentials associated with the host, and correlate with the destination host 192.168.100.3 to determine whether the HTTP service was successfully abused.",
+  "latency_ms": 501151.18750883266,
+  "tokens": 16503,
+  "cost_usd": 0.0,
+  "prompt_tokens": 10590,
+  "completion_tokens": 5913,
+  "tool_calls": 7,
+  "turns": 3,
+  "evidence_found": 1,
+  "evidence_total": 1,
+  "error": null
+}
+```
+
+At the end of the run the eval prints the summary table
+(`eval/results/public-holdout-ornith-r3.txt`, verbatim):
+
+```
+mode=record model=ornith-1.5-35b-a3b-apex-i-nanoplus cases=14 split=holdout dataset=1a55263e23499af0 at 2026-11-26T09:06:11Z
+
+  metric                             rules           agent
+  ------------------------------------------------------
+  Decision accuracy                   9/14            8/14
+  Accuracy                           64.3%           57.1%
+  False-positive rate               100.0%           80.0%
+  False positives                      5/5             4/5
+  Missed detections                    0/9             2/9
+  Latency p50                      72.3 ms      34538.2 ms
+  Latency p95                     725.9 ms     498943.0 ms
+  Mean tokens / alert                  n/a         27529.8
+  Evidence recall                      n/a          100.0%
+  Crashed runs                           0               0
+  Cost (run)                       $0.0000         $0.0000
+  Cost / 1,000 alerts                $0.00           $0.00
+```
+
+Replaying the committed recording
+(`eval/recordings/public-ornith-r3-holdout.jsonl`, command in
+"Reproducing the numbers offline" below) reproduces the decisions and token
+counts of this run exactly, with no model, GPU or network access.
+
 ## Measured results
 
 Source: `eval/results/agent.txt` (agent and rules, same run) and `eval/results/rules-baseline.txt` (rules only). Both score the same 31 cases against the same case databases (dataset digest `2a6921379ee5370b`).
@@ -38,7 +109,25 @@ Definitions:
 
 **Caveat on the rule baseline.** The rule marker list was written and tuned against this same synthetic corpus. Its 100% is an upper bound on this dataset, not an estimate of how rules perform on real alerts. The agent's 90.3% is measured on the same data.
 
-Rule latency varies between runs: the table uses the `agent.txt` run, and `rules-baseline.txt` (a separate rules-only run) reports 2.6 ms p50 and 11.7 ms p95. Treat rule latency as order-of-magnitude only. Replay latencies are not latency measurements (see below).
+Rule latency varies between runs: the table uses the `agent.txt` run, and `rules-baseline.txt` (a separate rules-only run) reports 2.8 ms p50 and 11.5 ms p95. Treat rule latency as order-of-magnitude only. Replay latencies are not latency measurements (see below).
+
+**Latency rows are uncorroborated offline.** The wall-clock figures above (Rules 1.3 ms p50 / 3.2 ms p95, rules-baseline 2.8 ms p50 / 11.5 ms p95, Agent 28.7 s p50 / 117.7 s p95) are original hardware wall-clock recorded in `eval/results/agent.txt` and `eval/results/rules-baseline.txt`; they are non-reproducible in offline replay and excluded from CI checks.
+
+### Real-vendor holdout (redrawn r1-r3, 37 cases)
+
+The real-vendor holdout (`eval/datasets/real-vendor-holdout.json`) is a redrawn 37-case draw (17 attack, 20 benign, 29 families) with an independent absence judge. Three live draws (r1-r3, `ornith-1.5-35b-a3b-apex-i-nanoplus`) score worse than the deterministic rules baseline on almost every metric, and that is reported as measured:
+
+| Metric | Draw 0 rules baseline | Live agent r1-r3 mean (`ornith-1.5-35b-a3b-apex-i-nanoplus`) | Corroboration artifact |
+|---|---|---|---|
+| Dataset scope | 37 cases (17 attack, 20 benign, 29 families) | 37 cases (17 attack, 20 benign, 29 families; temp 0.1, seed 7, max_tokens 5500, <=12 turns) | `eval/datasets/real-vendor-holdout.json` |
+| Decision accuracy | 18/37 (48.65%) | 62.16% mean | `eval/results/real-vendor-holdout-report.json` |
+| Case-pass rate (strict v2) | 11/37 (29.73%) | 5.41% mean (2/37; unanimous pass@all3 = 2/37, 5.4%) | `eval/results/real-vendor-holdout-report.json` |
+| False positives (of 20 benign) | 3/20 | 10.0/20 mean (10/20) | `eval/results/real-vendor-holdout-report.json` |
+| Macro family accuracy (29 families) | 31.03% | 5.17% mean | `eval/results/real-vendor-holdout-report.json` |
+| Absence recall (independent judge, temp 0.0) | n/a (rules baseline) | 0.706 (min/max 0.706; judge parse 36 ok / 15 violation, fail-closed) | `eval/recordings/real-vendor-holdout-ij-r{1,2,3}.jsonl-judge.jsonl` |
+| Replay gates & errors | 0 errors | All 3 replay gates passed (0 mismatches, 0 errors) | `eval/results/real-vendor-holdout-ij-r{1,2,3}-replay.json` |
+
+The honest read: the agent's decision accuracy is higher than rules (62.16% vs 48.65%), but the strict case-pass rate collapses to 5.41% (2 of 37), it triples the rules false positives (10.0/20 vs 3/20), and macro-averaged family accuracy is 5.17% — the agent wins the easy majority families and fails the rare ones. Every number in this table is re-derived offline by `python scripts/verify_holdout_metrics.py` (under 90 s) and indexed claim-to-artifact in `eval/results/corroboration-manifest.json`. The synthetic table above is corroborated by `eval/results/agent.json`, `eval/results/agent.txt`, `eval/results/rules-baseline.json` and `eval/recordings/agent.jsonl` (replayed in CI).
 
 ## How it works
 
@@ -97,10 +186,24 @@ python -m eval.run_evals --mode replay --label replay-check
 
 Each `run_evals` call writes `eval/results/<label>.json` and `.txt`. Always pass `--label`; without it the file is named after the recorded model. Replay should give the same 28/31 decisions and a mean of 14,763.2 tokens per alert as `agent.txt`. Replay does not call a model, so its latency is not a measurement.
 
-Run the test suite (56 tests):
+Run the test suite (87 tests):
 
 ```bash
 python -m pytest
+```
+
+All 87 pass offline. CI runs them as `ci/tests` (87/87) alongside `ci/replay-eval`, `ci/verify-holdout` and `adversarial`.
+
+Re-derive every real-vendor holdout number quoted in this README offline; the script rebuilds the corpus and databases in temp directories and re-derives the holdout metrics in under 90 s:
+
+```bash
+python scripts/verify_holdout_metrics.py
+```
+
+Run the adversarial self-check (re-replays the committed runs and re-parses the README tables; prints `OVERALL: PASS`):
+
+```bash
+python scripts/adversarial_check.py --harness-root .
 ```
 
 Docker:
@@ -179,7 +282,7 @@ The same parsers have also been run end to end on anonymized real vendor exports
     --llm-mode replay --write-results
 ```
 
-The pass-8 run ingested 4,996 endpoint events, 165 network sessions and 8,000 IDS alerts into `data/processed-real/real-vendor.db`, then ran the agent on nine targets (seven network IPs, one Windows host, one Linux host). The network IPs are the four highest-volume network participants and the three highest-volume alert sources; the hosts are the Windows C2 host and the Linux host. Parser output counts, quarantine counts, database row counts and the per-target agent decisions are in `eval/results/real-vendor-run.json`; the model recording for those runs is `eval/recordings/real-vendor-ornith.jsonl` (replayable offline). The recording was made in a single live pass over all nine targets; replaying it reproduces all nine decisions with identical confidence scores, twice in a row. No raw private logs were used or committed; raw sources are pinned by sha256 in `data/real-vendor/provenance.json`.
+The real-vendor run ingested 4,996 endpoint events, 165 network sessions and 8,000 IDS alerts into `data/processed-real/real-vendor.db`, then ran the agent on nine targets: seven network IPs and two hosts. The network IPs are the four highest-volume network participants and the three highest-volume alert sources; the hosts are the Windows C2 host and one Linux host. Parser output counts, quarantine counts, database row counts and the per-target agent decisions are in `eval/results/real-vendor-run.json`; the model recording for those runs is `eval/recordings/real-vendor-ornith.jsonl` (replayable offline). The recording was made in a single live pass over all nine targets, and replaying it reproduces all nine decisions with identical confidence scores, twice in a row. No raw private logs were used or committed; raw sources are pinned by sha256 in `data/real-vendor/provenance.json`.
 
 ### Real-vendor holdout (stage 4b, 37 cases)
 
@@ -194,8 +297,9 @@ The v2 grader in `eval/run_evals.py` grades decision first, then the independent
 
 Draw 0 was the deterministic rules baseline on the same 37 cases: 18/37 decisions agree (48.65%). That matches the code-derived prediction split of 9 agree / 12 disagree / 16 uncertain: 7 of the 9 predicted agrees held, 10 of the 12 predicted disagrees held, and the 16 uncertain split 9 agree / 7 disagree. Four cases diverged from prediction: HG-012 and HG-013 (predicted ISOLATE_HOST) returned IGNORE because no alert rows are visible to the rules for those targets, and HG-020 and HG-021 (predicted ISOLATE misfire) were correctly IGNOREd.
 
-Three independent live draws (r1-r3, `ornith-1.5-35b-a3b-apex-i-nanoplus`, temperature 0.1, seed 7, max_tokens 5500, 12-turn cap; absence assertions judged at temperature 0.0 by `swift-1.5-qwen3.8-27b-uncensored-mtp-val-apex-i-nanoplus-v3`), reported per the consult-2b protocol over the full three-draw range. These draws replace every earlier draw on this holdout: the grader change (independent judge, fail-closed parsing, replayable verdicts) invalidates the old numbers, and the old artifacts were removed rather than presented beside the new ones.
+Three independent live draws (r1-r3, `ornith-1.5-35b-a3b-apex-i-nanoplus`, temperature 0.1, seed 7, max_tokens 5500, 12-turn cap; absence assertions judged at temperature 0.0 by `swift-1.5-qwen3.8-27b-uncensored-mtp-val-apex-i-nanoplus-v3`), reported over the full three-draw range rather than as a single best or worst run. These draws replace every earlier draw on this holdout: the grader change (independent judge, fail-closed parsing, replayable verdicts) invalidates the old numbers, and the old artifacts were removed rather than presented beside the new ones.
 
+Across the three draws the aggregate is reported as measured, and it is weak: mean decision accuracy 62.16%; mean strict case-pass 5.41% (2 of 37; the unanimous pass@all3 set is exactly HG-012 and HG-036); mean false positives 10.0 of 20 benign; mean macro-averaged family accuracy 5.17% over the 29 families. Absence recall is 0.706 in every draw (min = max = 0.706) over the 17 absence assertions; the independent judge parsed 36 verdicts ok and 15 violation, and the unparseable ones fail closed. All three replay gates passed with 0 mismatches and 0 errors. Draw 0, the deterministic rules baseline on the same 37 cases, scored 18/37 (48.65%) decision accuracy, 11/37 (29.73%) strict case-pass, 3/20 false positives and 31.03% macro family accuracy — the live agent only outperforms rules on raw decision accuracy. These numbers are re-derived offline by `python scripts/verify_holdout_metrics.py` and indexed in `eval/results/corroboration-manifest.json`.
 
 ## Model configuration
 
@@ -288,7 +392,7 @@ Held-out split, 14 cases:
 
 | Metric | Rules | Local 35B | DeepSeek V4.1-Flash | GPT-6-Luna |
 |---|---|---|---|---|
-| Accuracy | 9/14 (64.3%) | 11/14 (78.6%) | 8/14 (57.1%) | 8/14 (57.1%) |
+| Accuracy | 9/14 (64.3%) | 11/14 (78.6%)* | 8/14 (57.1%)* | 8/14 (57.1%)* |
 | False positives | 5/5 | 3/5 | 3/5 | 2/5 |
 | Missed detections | 0/9 | 0/9 | 3/9 | 3/9 |
 | Latency p50 | 43.4 ms | 47.3 s | 33.1 s | 10.0 s |
@@ -303,15 +407,43 @@ so the table takes it from the dedicated rules run rather than re-quoting it
 from inside each model run, where cold-start noise moved it between 4.8 and
 46.7 ms.
 
+\* The Local 35B (ornith-final, 11/14 = 78.6%) accuracy column is
+result-JSON-backed only (recording uncommitted; not offline-replayable): the
+result artifact backing it is `eval/results/public-holdout-ornith-final.json`.
+The DeepSeek V4.1-Flash and GPT-6-Luna columns are backed by both their
+result artifacts (`eval/results/public-holdout-deepseek.json` and
+`eval/results/public-holdout-gpt6luna.json`; rules column:
+`eval/results/public-rules-holdout.json`) and their committed recordings
+(`eval/recordings/public-deepseek-holdout.jsonl` and
+`eval/recordings/public-gpt6luna-holdout.jsonl`), which replay offline
+against the 14 committed holdout case databases. The committed,
+offline-replayable local draws on this holdout are ornith-r3 and ornith-r4:
+
+| Draw | Accuracy | Mean tokens per alert | Backed by |
+|---|---|---|---|
+| ornith-r3 (2026-11-26, committed recording) | 8/14 (57.1%) | 27,529.8 | `eval/recordings/public-ornith-r3-holdout.jsonl` + `eval/results/public-holdout-ornith-r3.json` |
+| ornith-r4 (2026-11-29, committed recording) | 9/14 (64.3%) | 22,729.2 | `eval/recordings/public-ornith-r4-holdout.jsonl` + `eval/results/public-holdout-ornith-r4.json` |
+
+CI replays both with 0 mismatches (commands below). The latency row is
+uncorroborated offline — original hardware wall-clock from
+`eval/results/public-*-holdout*.txt` (Rules 43.4 ms p50 and 4.8-46.7 ms
+across runs; Local 35B 47.3 s; DeepSeek 33.1 s; GPT-6-Luna 10.0 s);
+non-reproducible in offline replay.
+
 Run-to-run noise is real at temperature 0.1 and is reported rather than
 smoothed: over the same holdout cases and databases the local model scored
-9/14 and then 11/14, and then 8/14 in a third draw recorded 2026-11-26; all
-three runs are committed (`public-holdout-ornith.txt`,
-`public-holdout-ornith-final.txt`, `public-holdout-ornith-r3.txt`). Read the
+9/14 and then 11/14 on 2026-11-22, 8/14 in a third draw recorded 2026-11-26,
+and 9/14 in a fourth draw recorded 2026-11-29; all four runs are committed
+(`public-holdout-ornith.txt`, `public-holdout-ornith-final.txt`,
+`public-holdout-ornith-r3.txt`, `public-holdout-ornith-r4.txt`). Read the
 table as one draw each, and the local lead as "level with or slightly ahead",
-not as a settled two-case margin. DeepSeek's second holdout run (9/14) was
-never committed, so only its single 8/14 draw is on file; the noise claim
-therefore rests on the local model's three runs.
+not as a settled two-case margin. The r4 draw landed exactly on the rules
+baseline at 9/14, which is the strongest single argument for the honest-noise
+framing: the local model's draws span 8/14 to 11/14 and include one level
+with rules. DeepSeek's second holdout run (9/14)
+[uncorroborated — run not committed] was never committed, so only its single
+8/14 draw is on file; the noise claim
+therefore rests on the local model's four runs.
 
 The third draw is also the first whose behaviour can be reproduced exactly.
 The client passes seed 7 and temperature 0.1, and the three draws taken on
@@ -323,12 +455,16 @@ problem, now diagnosed and fixed. Two holdout cases,
 BOTIOT-192-168-100-148 and BOTIOT-192-168-100-6, deterministically loop to
 context exhaustion when the server's prefix cache is warm: a logging proxy
 measured 90,884 completion tokens for each of two identical runs, where a
-cold server answers the same prompt in about 580 tokens. The uncapped client
+cold server answers the same prompt in about 580 tokens [uncorroborated —
+observed in gitignored .reqlog diagnostics and uncommitted uncapped draws].
+The uncapped client
 timed out three times at 180s per request, and each abandoned attempt left
 the server generating a 27 to 39-minute zombie that queued every later case,
 so one looping case knocked out the whole suite (6/14 with crashes in the
-uncapped draws). The eval client now sends max_tokens 8192, max_retries 0
-and a 300s timeout. Healthy turns run 385 to 5,351 completion tokens, so
+uncapped draws). The eval client now sends max_tokens 5500, max_retries 0
+and a 900.0s timeout, matching `agent/client.py` (8192 and a 300s timeout
+were the earlier public-r3 debugging settings, since reverted). Healthy
+turns run 385 to 5,351 completion tokens, so
 the cap does not touch them. Under the cap the two looping cases truncate,
 receive the harness's "output only the valid JSON schema" nudge, recover,
 and answer ISOLATE_HOST correctly, at 53,428 and 36,408 tokens per case.
@@ -336,8 +472,8 @@ The 8/14 draw therefore has zero crashed runs, and the crashes in the
 earlier draws came from the client and server handling of looping turns,
 not from the decisions the model made on the other cases. The holdout
 contains victim-mislabelled cases (see `eval/datasets/README.md`), so
-"level with or slightly ahead" still describes the local model across three
-draws at 8/14, 9/14 and 11/14 against rules at 9/14.
+"level with or slightly ahead" still describes the local model across four
+draws at 8/14, 9/14, 9/14 and 11/14 against rules at 9/14.
 
 The shape of the result is what matters: on bare flows every approach lands in a narrow band, two hosted models cost $2.31 to $2.51 per 1,000 alerts for no accuracy gain over a model running locally for nothing, and the rule baseline fires on every benign case in the holdout. Evidence recall is 100% for all three models, so the failure is not that they did not look; the flow evidence under-determines the label. The synthetic set, where each case carries alerts, endpoint events and firewall records, is the setting where the agent reaches 90.3%.
 
@@ -352,6 +488,43 @@ network, no API key. It regenerates the decisions, the token counts and the
 cost column exactly. It does not reproduce the latency column, which is a
 wall-clock measurement of the original live runs.
 
+Every command in the primary flow below succeeds on a fresh checkout —
+nothing it needs is gitignored, external or uncommitted.
+
+```bash
+# 1. re-derive every real-vendor holdout number quoted above, offline (<90 s)
+python scripts/verify_holdout_metrics.py
+
+# 2. adversarial self-check: re-replays the committed runs and re-parses the
+#    README tables; prints OVERALL: PASS
+python scripts/adversarial_check.py --harness-root .
+
+# 3. replay the committed ornith-r3 public-holdout recording. The recording
+#    and the 14 holdout case databases under data/public/cases/ are both
+#    committed, so it replays standalone; CI replays it with 0 mismatches
+#    against the results JSON, latency fields excluded.
+LLM_MODE=replay REPLAY_PATH=eval/recordings/public-ornith-r3-holdout.jsonl \
+  .venv/bin/python -m eval.run_evals --mode replay \
+  --dataset eval/datasets/public.json --split holdout \
+  --cases-dir data/public/cases --no-build --label ci-replay-ornith-r3
+
+# 4. replay the committed ornith-r4 public-holdout recording. Same story as
+#    command 3; CI replays it with 0 mismatches against the results JSON,
+#    latency fields excluded.
+LLM_MODE=replay REPLAY_PATH=eval/recordings/public-ornith-r4-holdout.jsonl \
+  .venv/bin/python -m eval.run_evals --mode replay \
+  --dataset eval/datasets/public.json --split holdout \
+  --cases-dir data/public/cases --no-build --label ci-replay-ornith-r4
+```
+
+#### Optional: rebuilding from external archives or uncommitted recordings (not committed in repo)
+
+The database-rebuild commands below need material that is not in the
+repository: source archives that are gitignored (download instructions and
+mirrors are in `eval/datasets/README.md`). The committed deepseek, gpt6luna,
+ornith-r3 and ornith-r4 holdout recordings replay offline against the
+committed case databases without those archives.
+
 ```bash
 # one-time: build the case databases from the source archives (both gitignored;
 # download instructions and mirrors are in eval/datasets/README.md)
@@ -359,7 +532,8 @@ python -m eval.load_cicids --src ~/data/cicids2017 --cases-root data/public/case
 python -m eval.load_botiot  --src ~/data/nf-unsw/NF-UNSW-NB15/data
 python -m eval.merge_datasets eval/datasets/cicids2017.json eval/datasets/nf-bot-iot.json
 
-# replay the recorded GPT-6-Luna holdout run
+# replay the recorded GPT-6-Luna holdout run (committed; replays offline,
+# no rebuild needed when the case databases are already present)
 REPLAY_PATH=eval/recordings/public-gpt6luna-holdout.jsonl \
   .venv/bin/python -m eval.run_evals --mode replay \
   --dataset eval/datasets/public.json --split holdout \
@@ -371,21 +545,8 @@ Swap `REPLAY_PATH` for any `eval/recordings/public-<model>-<split>.jsonl`:
 DeepSeek replay adds `--price-in 0.05 --price-out 0.199`, and the rules
 baseline runs with `--rules-only` and no recording
 (`.venv/bin/python -m eval.run_evals --mode replay --rules-only ...`). The
-recordings for the hosted runs are not committed; `.gitignore` keeps them
-out because they replay only alongside the source archives. The first local
-holdout run recorded requests under an earlier opening message and replays
-only against that prompt revision. The third local holdout run's recording
-is committed as `eval/recordings/public-ornith-r3-holdout.jsonl`, together
-with the 14 holdout case databases under `data/public/cases/`, so it
-replays standalone; CI replays it with 0 mismatches against the results
-JSON, latency fields excluded:
-
-```bash
-LLM_MODE=replay REPLAY_PATH=eval/recordings/public-ornith-r3-holdout.jsonl \
-  .venv/bin/python -m eval.run_evals --mode replay \
-  --dataset eval/datasets/public.json --split holdout \
-  --cases-dir data/public/cases --no-build --label ci-replay-ornith-r3
-```
+first local holdout run recorded requests under an earlier opening message
+and replays only against that prompt revision.
 
 ## Limitations
 
@@ -412,11 +573,13 @@ LLM_MODE=replay REPLAY_PATH=eval/recordings/public-ornith-r3-holdout.jsonl \
 |---|---|
 | `config.py` | Settings from environment and `.env` |
 | `database.py` | Schema, `ingest_processed` loader and query helper |
+| `aggregate_by_host.py` | Aggregates host events across sources into the triage database (`database.ingest_processed`); ships as an importable module per `pyproject.toml` `py-modules` |
 | `agent/core.py` | Agent loop, system prompt, `TriageAction` |
 | `agent/client.py` | Model clients for live, record and replay modes; `build_client` |
 | `agent/tools.py` | `query_triage_db` (read-only) and `check_ip_reputation` |
 | `agent/rules.py` | Deterministic rule baseline |
 | `parsers/` | One parser per vendor family, plus `schemas.py` |
+| `scripts/` | Six offline maintenance scripts: `adversarial_check.py` (self-check, prints `OVERALL: PASS`), `verify_holdout_metrics.py` (re-derives every holdout number offline in under 90 s), `build_holdout_report.py`, `build_real_vendor_corpus.py`, `run_real_vendor_pipeline.py`, `recompute_summary.py` |
 | `eval/run_evals.py` | Scores rules and agent on the golden set; writes `eval/results/` |
 | `eval/corpus_build.py` | Renders the corpus, runs the parsers, builds the databases |
 | `eval/golden_dataset.json` | 31 cases with expected decisions and evidence |
@@ -426,10 +589,15 @@ LLM_MODE=replay REPLAY_PATH=eval/recordings/public-ornith-r3-holdout.jsonl \
 | `eval/corpus/scenarios.json` | Synthetic vendor-shaped events per case |
 | `eval/recordings/agent.jsonl` | 132 recorded request/response exchanges |
 | `eval/results/` | `agent.txt`, `rules-baseline.txt` and their JSON versions |
-| `tests/` | 56 pytest tests; no network, model or API key needed |
+| `eval/results/real-vendor-holdout-draw0.json` | Standalone Draw 0 rules-baseline result for the 37-case holdout (18/37 = 48.65%) |
+| `eval/results/corroboration-manifest.json` | Claim-to-artifact index: every headline number in this README to its committed evidence file, or to an explicit uncorroborated tag |
+| `tests/` | 87 pytest tests; no network, model or API key needed |
 | `Dockerfile`, `docker-compose.yml`, `docker-entrypoint.py` | Container build, compose setup, pre-flight check |
+| `pyproject.toml` | PEP 621 project metadata, runtime dependencies and dev extras |
+| `requirements-lock.txt` | Full frozen 20-line lockfile for reproducible CI and Docker installs |
 | `.env.example` | Every setting with placeholder values |
-| `.github/workflows/ci.yml` | Test job and offline replay job |
+| `.github/workflows/ci.yml` | Test job (87 tests), offline replay jobs and verify-holdout job |
+| `.github/workflows/adversarial.yml` | Standalone adversarial self-check workflow (`OVERALL: PASS` gate) |
 
 ## License
 

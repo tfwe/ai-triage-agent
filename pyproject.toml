@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-triage-agent"
+version = "0.1.0"
+description = "Python SOC-alert triage agent: parses vendor logs into a SQLite triage DB, lets an LLM query it via tools, and returns structured block/isolate/ignore decisions."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "openai==3.3.1",
+    "pydantic==2.13.4",
+    "pydantic-settings==2.15.0",
+    "requests==2.34.2",
+    "python-dotenv==1.2.3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+build = ["evtx>=0.5"]
+
+[tool.setuptools]
+# Real top-level packages (dirs with __init__.py) and plain root modules.
+# 'database' is a root module (database.py), not a package, and 'schemas'
+# lives at parsers/schemas.py -- auto-discovery would fail on both.
+packages = ["agent", "parsers", "eval"]
+py-modules = ["config", "database", "aggregate_by_host"]

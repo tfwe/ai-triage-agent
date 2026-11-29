@@ -28,10 +28,14 @@ data/public/cases/*
 !data/public/cases/CIC-50-63-243-230/
 
 # Public-dataset recordings: only replayable alongside the source archives,
-# which are not committed. See eval/datasets/README.md. Exception: the
-# committed holdout recording replays against the committed holdout databases.
+# which are not committed. See eval/datasets/README.md. Exceptions: the
+# committed holdout recordings below replay against the committed holdout
+# case databases under data/public/cases/.
 eval/recordings/public-*.jsonl
 !eval/recordings/public-ornith-r3-holdout.jsonl
+!eval/recordings/public-deepseek-holdout.jsonl
+!eval/recordings/public-gpt6luna-holdout.jsonl
+!eval/recordings/public-ornith-r4-holdout.jsonl
 
 # Stage-4b real-vendor holdout (independent-judge redraw). The per-draw
 # recordings, judge-verdict sidecars and per-draw result files ARE committed:
@@ -42,6 +46,7 @@ eval/recordings/real-vendor-holdout-*.jsonl
 eval/results/real-vendor-holdout-r*.json
 eval/results/real-vendor-holdout-r*.txt
 eval/results/real-vendor-holdout-draw0.json
+!eval/results/real-vendor-holdout-draw0.json
 eval/results/real-vendor-holdout-draw0.txt
 !eval/results/real-vendor-holdout-report.json
 !eval/recordings/real-vendor-holdout-ij-*.jsonl
