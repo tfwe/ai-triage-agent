@@ -22,4 +22,8 @@ dev = ["pytest==9.2.0"]
 build = ["evtx>=0.5"]
 
 [tool.setuptools]
-packages = ["agent", "parsers", "database", "eval", "schemas"]
+# Real top-level packages (dirs with __init__.py) and plain root modules.
+# 'database' is a root module (database.py), not a package, and 'schemas'
+# lives at parsers/schemas.py -- auto-discovery would fail on both.
+packages = ["agent", "parsers", "eval"]
+py-modules = ["config", "database", "aggregate_by_host"]

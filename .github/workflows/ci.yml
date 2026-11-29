@@ -21,6 +21,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
 
+      - name: Install + import check
+        # Proves `pip install -e .` works: the setuptools packages/py-modules
+        # declared in pyproject.toml must exist and import. --no-deps keeps
+        # this offline; runtime deps were installed in the previous step.
+        run: |
+          pip install -e . --no-deps
+          python -c "import agent.core, agent.rules, parsers, parsers.schemas, database, config, eval"
+          pip uninstall -y ai-triage-agent
+
       - name: Run the test suite
         # Every test builds its own scratch data. No model, no GPU, no API key,
         # no network: the corpus is rendered and parsed inside the tests.
