@@ -336,13 +336,16 @@ so the table takes it from the dedicated rules run rather than re-quoting it
 from inside each model run, where cold-start noise moved it between 4.8 and
 46.7 ms.
 
-\* The Local 35B (ornith-final, 11/14 = 78.6%), DeepSeek V4.1-Flash and
-GPT-6-Luna accuracy columns are result-JSON-backed only (recording
-uncommitted; not offline-replayable): the result artifacts backing them are
-`eval/results/public-holdout-ornith-final.json`,
-`eval/results/public-holdout-deepseek.json` and
-`eval/results/public-holdout-gpt6luna.json` (rules column:
-`eval/results/public-rules-holdout.json`). The committed,
+\* The Local 35B (ornith-final, 11/14 = 78.6%) accuracy column is
+result-JSON-backed only (recording uncommitted; not offline-replayable): the
+result artifact backing it is `eval/results/public-holdout-ornith-final.json`.
+The DeepSeek V4.1-Flash and GPT-6-Luna columns are backed by both their
+result artifacts (`eval/results/public-holdout-deepseek.json` and
+`eval/results/public-holdout-gpt6luna.json`; rules column:
+`eval/results/public-rules-holdout.json`) and their committed recordings
+(`eval/recordings/public-deepseek-holdout.jsonl` and
+`eval/recordings/public-gpt6luna-holdout.jsonl`), which replay offline
+against the 14 committed holdout case databases. The committed,
 offline-replayable local draw on this holdout is ornith-r3:
 
 | Draw | Accuracy | Mean tokens per alert | Backed by |
@@ -432,9 +435,11 @@ LLM_MODE=replay REPLAY_PATH=eval/recordings/public-ornith-r3-holdout.jsonl \
 
 #### Optional: rebuilding from external archives or uncommitted recordings (not committed in repo)
 
-The commands below need material that is not in the repository: source
-archives that are gitignored, and recordings that `.gitignore` keeps out
-because they replay only alongside those archives.
+The database-rebuild commands below need material that is not in the
+repository: source archives that are gitignored (download instructions and
+mirrors are in `eval/datasets/README.md`). The committed deepseek, gpt6luna
+and ornith-r3 holdout recordings replay offline against the committed case
+databases without those archives.
 
 ```bash
 # one-time: build the case databases from the source archives (both gitignored;
@@ -443,7 +448,8 @@ python -m eval.load_cicids --src ~/data/cicids2017 --cases-root data/public/case
 python -m eval.load_botiot  --src ~/data/nf-unsw/NF-UNSW-NB15/data
 python -m eval.merge_datasets eval/datasets/cicids2017.json eval/datasets/nf-bot-iot.json
 
-# replay the recorded GPT-6-Luna holdout run (recording not committed)
+# replay the recorded GPT-6-Luna holdout run (committed; replays offline,
+# no rebuild needed when the case databases are already present)
 REPLAY_PATH=eval/recordings/public-gpt6luna-holdout.jsonl \
   .venv/bin/python -m eval.run_evals --mode replay \
   --dataset eval/datasets/public.json --split holdout \
