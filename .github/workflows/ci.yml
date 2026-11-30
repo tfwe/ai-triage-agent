@@ -78,7 +78,10 @@ jobs:
       - name: Replay the recorded agent run
         # Replays eval/recordings/agent.jsonl from the last live run and fails
         # if the numbers drift from eval/results/agent.json.
-        run: python -m eval.run_evals --mode replay --label ci-replay
+        # The synthetic corpus lives at data/cases (the corpus root that
+        # run_evals may auto-build); the default cases root is the committed
+        # public corpus, so the corpus root is named explicitly here.
+        run: python -m eval.run_evals --mode replay --label ci-replay --cases-dir data/cases
 
       - name: Replay the committed holdout recording
         # Replays eval/recordings/public-ornith-r3-holdout.jsonl against the

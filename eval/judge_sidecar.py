@@ -75,6 +75,7 @@ def judge_metadata() -> dict:
     """Judge configuration for the sidecar. The API key value is never
     included -- only whether one is set."""
     model = settings.judge_model
+    base_url: str | None = None
     if model:
         if settings.llm_provider == "ollama":
             base_url = settings.judge_base_url or settings.ollama_base_url
