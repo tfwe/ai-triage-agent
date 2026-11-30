@@ -452,17 +452,17 @@ def main() -> int:
     print("PASS verify_holdout_metrics")
     print(f"  dataset sha256={dataset_sha[:16]} cases=37 "
           f"(17 attack / 20 benign) families=29")
-    print(f"  real-vendor rebuild: endpoint_events=4996 network_traffic=165 "
-          f"alerts=8000")
-    print(f"  rules baseline: decision_ok=18/37 decision_accuracy=0.4865")
-    print(f"  synthetic corpus_build: endpoint_events=187 network_traffic=82 "
-          f"alerts=35 firewall_events=28")
-    print(f"  pass-8 offline replay: 9/9 targets match real-vendor-run.json")
-    print(f"  replay gates r1..r3: 0 per-case mismatches vs live + replay "
-          f"artifacts; 17/17 judge sidecar lines valid per draw")
-    print(f"  per-draw r1..r3: decision_accuracy=0.6216 case_pass_rate=0.0541 "
-          f"false_positives=10 macro_family_accuracy=0.0517 "
-          f"(29-family recomputation)")
+    print("  real-vendor rebuild: endpoint_events=4996 network_traffic=165 "
+          "alerts=8000")
+    print("  rules baseline: decision_ok=18/37 decision_accuracy=0.4865")
+    print("  synthetic corpus_build: endpoint_events=187 network_traffic=82 "
+          "alerts=35 firewall_events=28")
+    print("  pass-8 offline replay: 9/9 targets match real-vendor-run.json")
+    print("  replay gates r1..r3: 0 per-case mismatches vs live + replay "
+          "artifacts; 17/17 judge sidecar lines valid per draw")
+    print("  per-draw r1..r3: decision_accuracy=0.6216 case_pass_rate=0.0541 "
+          "false_positives=10 macro_family_accuracy=0.0517 "
+          "(29-family recomputation)")
     print(f"  aggregate: unanimous_pass_all3_cases=2 "
           f"judge_parse_distribution={EXP_JUDGE_DIST} "
           f"replay_gates_all_passed=True")

@@ -34,7 +34,6 @@ import hashlib
 import ipaddress
 import json
 import os
-import sys
 from collections import Counter, defaultdict
 
 import database
@@ -169,7 +168,7 @@ def _iter_rows(src_dir: str):
             raise FileNotFoundError(path)
         with open(path, newline="", encoding="utf-8", errors="replace") as handle:
             reader = csv.DictReader(handle)
-            reader.fieldnames = [field.strip() for field in reader.fieldnames]
+            reader.fieldnames = [field.strip() for field in reader.fieldnames]  # type: ignore[union-attr]
             missing = {v for v in NETWORK_COLUMNS.values() if v not in reader.fieldnames}
             if missing:
                 raise ValueError(f"{name}: missing columns {sorted(missing)}")
@@ -473,7 +472,7 @@ def write_case_databases(cases: list[dict], cases_root: str) -> dict[str, int]:
         if os.path.exists(db_path):
             os.remove(db_path)
         conn, cursor = database.init_db(db_path)
-        rows = []
+        rows: list = []
         for flow in case["flows"]:
             payload = {
                 "duration_us": flow["duration"],

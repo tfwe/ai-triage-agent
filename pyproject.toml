@@ -27,3 +27,22 @@ build = ["evtx>=0.5"]
 # lives at parsers/schemas.py -- auto-discovery would fail on both.
 packages = ["agent", "parsers", "eval"]
 py-modules = ["config", "database", "aggregate_by_host"]
+
+[tool.ruff.lint]
+# Offline gate scope: real error classes plus import hygiene. The broader
+# stylistic families ruff offers (SIM, UP, ISC, PLW, B, BLE, EXE, RUF, FURB, S)
+# are deliberately not enabled: reaching them green would mean touching
+# hundreds of lines for style only, which Wave 1 rules out.
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["agent", "eval", "database.py", "config.py", "aggregate_by_host.py"]
+# Targeted exclusions (pre-existing mypy debt, 64 errors repo-wide at HEAD):
+# - parsers/ (33 errors): dynamic per-vendor record unions, ambiguous
+#   Optional narrowing, and a cwd-relative `from schemas import ...` that mypy
+#   cannot resolve; runtime is covered by the pytest suite.
+# - scripts/ (20 errors): one-off build/verify utilities with loose numeric
+#   types; type-safety there is not load-bearing for the agent.
+follow_imports = "silent"
+ignore_missing_imports = true

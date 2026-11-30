@@ -1,12 +1,14 @@
+import json
 import os
 import re
-import json
 from collections import defaultdict
+
 from pydantic import ValidationError
+
 try:  # imported as a package module
-    from .schemas import SyslogEvent, WebAccessEvent, BashHistoryEvent
+    from .schemas import BashHistoryEvent, SyslogEvent, WebAccessEvent
 except ImportError:  # executed as a plain script
-    from schemas import SyslogEvent, WebAccessEvent, BashHistoryEvent
+    from schemas import BashHistoryEvent, SyslogEvent, WebAccessEvent
 
 # Standard BSD syslog format: "May 10 14:02:01 WEB-BO-01 sshd[1234]: Failed password..."
 SYSLOG_REGEX = re.compile(r"^(?P<timestamp>[A-Z][a-z]{2}\s+\d+\s\d{2}:\d{2}:\d{2})\s+(?P<hostname>\S+)\s+(?P<process>[^:]+):\s+(?P<message>.*)$")

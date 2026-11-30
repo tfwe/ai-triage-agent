@@ -52,8 +52,8 @@ def _shift_timestamp(value, seconds: float):
     """Add ``seconds`` to a timestamp, keeping its original format."""
     if isinstance(value, (int, float)):
         return round(value + seconds, 6)
-    from datetime import datetime, timedelta
     import warnings
+    from datetime import datetime, timedelta
 
     with warnings.catch_warnings():
         # Some vendor formats omit the year; the corpus uses a fixed campaign

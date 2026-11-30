@@ -1,10 +1,12 @@
-import sqlite3
 import json
 import os
-import requests
 import re
+import sqlite3
 
-from config import settings 
+import requests
+
+from config import settings
+
 
 def check_ip_reputation(ip_address: str) -> str:
     if not settings.abuseipdb_api_key:

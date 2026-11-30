@@ -1,10 +1,9 @@
 import json
 import re
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
-from typing import Literal
 
 from agent.client import AssistantMessage, LLMClient, build_client
 from agent.tools import check_ip_reputation, query_triage_db

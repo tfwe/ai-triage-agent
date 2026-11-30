@@ -7,9 +7,9 @@ import pytest
 
 from agent.client import (
     AssistantMessage,
+    RecordingClient,
     ReplayClient,
     ReplayMiss,
-    RecordingClient,
     StubClient,
     ToolCall,
     request_key,

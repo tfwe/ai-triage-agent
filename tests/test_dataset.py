@@ -7,7 +7,8 @@ import os
 import pytest
 
 import database
-from eval.corpus_build import CASES_ROOT, build as build_corpus
+from eval.corpus_build import CASES_ROOT
+from eval.corpus_build import build as build_corpus
 from eval.run_evals import case_db, dataset_digest, load_dataset
 
 VALID_DECISIONS = {"BLOCK_IP", "ISOLATE_HOST", "IGNORE"}

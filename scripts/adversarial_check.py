@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Adversarial contract check for the ai-triage-agent harness (stdlib only).
 
-Five sections, one SECTION line each, exit 1 if any section FAILs:
+Six sections, one SECTION line each, exit 1 if any section FAILs:
 
   1. DATA INVARIANTS   golden set ids unique; public.json dev/holdout split
                        non-empty and disjoint; every decision label legal;
@@ -26,6 +26,22 @@ Five sections, one SECTION line each, exit 1 if any section FAILs:
                        (cases, correct, false_positives, missed,
                        mean_tokens_per_alert, evidence_recall). Latency fields
                        are excluded.
+  6. README-JSON CONSISTENCY
+                       recomputes the headline figures at run time from the
+                       committed result JSONs, dataset files and git -- not
+                       hardcoded literals -- and asserts the README and
+                       docs/eval-methodology.md match: synthetic agent 28/31
+                       and rules 31/31 (agent.json, cross-checked against
+                       rules-baseline.json); the public-holdout five-draw
+                       accuracy mean (sum over the five committed ornith
+                       JSONs) and latency p50 mean (mean of the five
+                       agent.latency_p50_ms values, which belongs in the
+                       methodology doc, not the README tables); the real-vendor
+                       strict case-pass and benign false positives
+                       (aggregate.mean of real-vendor-holdout-report.json,
+                       benign count from the holdout dataset); and the
+                       corroboration manifest's claim count, pin_commit vs git
+                       HEAD, branch, and artifact paths on disk.
 
 Nothing is written to the harness tree. The toy run and the holdout replay
 happen in temp copies, which are removed at the end.
@@ -619,7 +635,148 @@ def section_holdout(h: str, tmp: str) -> tuple[list[str], list[str]]:
     if not problems:
         notes.append(f"holdout replay == {HOLDOUT_RESULT}: {len(want_cases)} cases "
                      f"(decision + tokens), agent summary {', '.join(HOLDOUT_SUMMARY_KEYS)}; 0 mismatches")
-    notes.append(f"latency fields excluded (wall-clock of the original run; README)")
+    notes.append("latency fields excluded (wall-clock of the original run; README)")
+    return problems, notes
+
+
+# ---------------------------------------------------------------- section 6
+METHODOLOGY = "docs/eval-methodology.md"
+MANIFEST = "eval/results/corroboration-manifest.json"
+REAL_VENDOR_REPORT = "eval/results/real-vendor-holdout-report.json"
+REAL_VENDOR_DATASET = "eval/datasets/real-vendor-holdout.json"
+
+
+def section_readme_consistency(h: str) -> tuple[list[str], list[str]]:
+    """Recompute the headline figures from the committed JSONs and match the docs.
+
+    Section 3 walks the README tables cell by cell; this section instead
+    recomputes the headline numbers at run time from the result JSONs, the
+    dataset files and git, then asserts they appear where the docs claim them.
+    """
+    problems: list[str] = []
+    notes: list[str] = []
+    readme = open(os.path.join(h, README), encoding="utf-8").read()
+    method = open(os.path.join(h, METHODOLOGY), encoding="utf-8").read()
+
+    # (a) synthetic golden set: agent 28/31 and rules 31/31.
+    synth = load(os.path.join(h, "eval/results/agent.json"))
+    agent, rules = synth.get("agent") or {}, synth.get("rules") or {}
+    if (agent.get("correct"), agent.get("cases")) != (28, 31):
+        problems.append(f"agent.json agent accuracy {agent.get('correct')}/{agent.get('cases')} != 28/31")
+    if (rules.get("correct"), rules.get("cases")) != (31, 31):
+        problems.append(f"agent.json rules accuracy {rules.get('correct')}/{rules.get('cases')} != 31/31")
+    base = (load(os.path.join(h, "eval/results/rules-baseline.json")).get("rules") or {})
+    if (base.get("correct"), base.get("cases")) != (rules.get("correct"), rules.get("cases")):
+        problems.append(f"rules-baseline.json {base.get('correct')}/{base.get('cases')} "
+                        f"disagrees with agent.json rules {rules.get('correct')}/{rules.get('cases')}")
+    for want, what in ((f"{agent.get('correct')}/{agent.get('cases')}", "agent accuracy"),
+                       (f"{rules.get('correct')}/{rules.get('cases')}", "rules accuracy")):
+        if want not in readme:
+            problems.append(f"README missing synthetic {what} {want} (agent.json)")
+        else:
+            notes.append(f"synthetic {what} {want} == agent.json and in README")
+
+    # (b) + (c) public-holdout five-draw accuracy and latency means.
+    sides = []
+    for path, side_key in HOLD_MEAN_SOURCES:
+        side = load(os.path.join(h, path)).get(side_key)
+        if side is None:
+            problems.append(f"no '{side_key}' side in {path}")
+        else:
+            sides.append(side)
+    if len(sides) != len(HOLD_MEAN_SOURCES):
+        problems.append(f"loaded {len(sides)} of {len(HOLD_MEAN_SOURCES)} ornith draw sides")
+    else:
+        correct, cases = sum(s["correct"] for s in sides), sum(s["cases"] for s in sides)
+        per_draw = round(correct / cases * (cases // len(sides)), 1)
+        pct = round(100 * correct / cases, 1)
+        want_cell = f"{per_draw}/14 ({pct}%)"
+        if want_cell not in readme:
+            problems.append(f"README missing recomputed five-draw mean cell {want_cell} "
+                            f"({correct}/{cases} over five committed ornith JSONs)")
+        else:
+            notes.append(f"five-draw accuracy {want_cell} == {correct}/{cases} over the five "
+                         "committed ornith JSONs; in README")
+        p50s = [s.get("latency_p50_ms") for s in sides]
+        if any(x is None for x in p50s):
+            problems.append("missing agent.latency_p50_ms in one of the five ornith JSONs")
+        else:
+            mean_s = round(sum(p50s) / len(p50s) / 1000.0, 1)
+            if "Latency p50" in readme:
+                problems.append("README still carries a 'Latency p50' row (latency must not be "
+                                "a headline-table row; it lives in docs/eval-methodology.md)")
+            if f"{mean_s} s" not in method:
+                problems.append(f"docs/eval-methodology.md missing the recomputed five-draw "
+                                f"latency p50 mean {mean_s} s (mean of the five committed "
+                                "agent.latency_p50_ms values)")
+            else:
+                notes.append(f"five-draw latency p50 mean {mean_s} s == mean of the five committed "
+                             "agent.latency_p50_ms values; in docs/eval-methodology.md")
+
+    # (d) real-vendor holdout: strict case-pass and benign false positives.
+    rep = load(os.path.join(h, REAL_VENDOR_REPORT))
+    mean = (rep.get("aggregate") or {}).get("mean") or {}
+    cpr, fp = mean.get("case_pass_rate"), mean.get("false_positives")
+    dataset = load(os.path.join(h, REAL_VENDOR_DATASET))
+    n_cases = len(dataset)
+    benign = sum(1 for c in dataset if c.get("expected_decision") == "IGNORE")
+    if cpr is None or fp is None:
+        problems.append("real-vendor-holdout-report.json aggregate.mean lacks case_pass_rate/false_positives")
+    else:
+        passed = round(cpr * n_cases)
+        if abs(cpr - passed / n_cases) > 5e-4:
+            problems.append(f"report case_pass_rate {cpr} inconsistent with {passed}/{n_cases}")
+        for want, where, what in ((f"{round(100 * cpr, 2)}%", readme, "README", ),
+                                  (f"{passed}/{n_cases}", readme, "README"),
+                                  (f"{round(fp, 1)}/{benign}", readme, "README")):
+            if want not in where:
+                problems.append(f"{what} missing recomputed real-vendor figure {want} "
+                                "(aggregate.mean of real-vendor-holdout-report.json)")
+            else:
+                notes.append(f"real-vendor {what} {want} == aggregate.mean of "
+                             "real-vendor-holdout-report.json (strict case-pass "
+                             f"{passed}/{n_cases}, false positives over {benign} benign)")
+
+    # (e) corroboration manifest: claim count, pin, branch, artifact paths.
+    man = load(os.path.join(h, MANIFEST))
+    claims = man.get("claims") or []
+    if man.get("claim_count") != len(claims):
+        problems.append(f"manifest claim_count {man.get('claim_count')} != {len(claims)} claim entries")
+    head = subprocess.run(["git", "-C", h, "rev-parse", "HEAD"], capture_output=True, text=True)
+    branch = subprocess.run(["git", "-C", h, "branch", "--show-current"], capture_output=True, text=True)
+    if head.returncode == 0 and branch.returncode == 0:
+        pin = man.get("pin_commit") or ""
+        git_head = head.stdout.strip()
+        if pin == git_head:
+            pin_note = f"manifest pinned to {pin[:8]} == git HEAD"
+        else:
+            ancestor = subprocess.run(["git", "-C", h, "merge-base", "--is-ancestor", pin, git_head],
+                                      capture_output=True, text=True)
+            if ancestor.returncode != 0:
+                pin_note = f"manifest pinned to {pin[:8]} == NOT an ancestor of git HEAD"
+                problems.append(f"manifest pin_commit {pin!r} is not an ancestor of (or equal to) "
+                                f"git HEAD {git_head!r}")
+            else:
+                pin_note = f"manifest pinned to {pin[:8]} == ancestor of git HEAD"
+        manifest_branch = man.get("branch")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            # Actions checks out the PR merge commit on a detached HEAD, so there
+            # is no current branch name there; accept any value (incl. '').
+            branch_note = "branch check skipped under GitHub Actions (detached HEAD)"
+        elif manifest_branch == "master":
+            branch_note = f"branch == {manifest_branch}"
+        else:
+            branch_note = f"branch {manifest_branch!r} != 'master'"
+            problems.append(f"manifest branch {manifest_branch!r} != 'master'")
+        notes.append(f"{pin_note} / {branch_note}; "
+                     f"claim_count {man.get('claim_count')} == {len(claims)} entries")
+    missing = [a for c in claims for a in (c.get("artifacts") or [])
+               if not os.path.exists(os.path.join(h, a))]
+    if missing:
+        problems.append(f"manifest artifacts missing on disk: {sorted(set(missing))[:5]}")
+    else:
+        notes.append(f"all {sum(len(c.get('artifacts') or []) for c in claims)} manifest artifact "
+                     "paths exist on disk")
     return problems, notes
 
 
@@ -652,6 +809,9 @@ def main(argv: list[str] | None = None) -> int:
 
         p5, n5 = section_holdout(h, tmp)
         sections.append(("5 HOLDOUT REPLAY (ornith-r3 recording vs committed result JSON)", p5, n5))
+
+        p6, n6 = section_readme_consistency(h)
+        sections.append(("6 README-JSON CONSISTENCY (headline figures recomputed vs committed JSONs)", p6, n6))
 
         for title, problems, notes in sections:
             for note in notes:

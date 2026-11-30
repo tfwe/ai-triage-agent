@@ -2,20 +2,20 @@
   "schema_version": 1,
   "manifest": "eval/results/corroboration-manifest.json",
   "repo": "tfwe/ai-triage-agent",
-  "pin_commit": "b0b5b3ce3d96dff7b4f437e9bf00931bd9b24030",
-  "branch": "pass12-rubric-9",
-  "source": "Phase-1 audit Section 2 (18-claim headline-number census) with pass12 plan.md Section 4 resolutions applied",
+  "pin_commit": "a8c267ec964a1f8ef0d82d95bd7ff1cbb9545d6a",
+  "branch": "master",
+  "source": "Phase-1 audit Section 2 (18-claim headline-number census) with pass12 plan.md Section 4 resolutions applied; reconciled at Wave 1 to HEAD a8c267e/master: the two README-only unbacked claims (DeepSeek second holdout run; warm-prefix-cache loop diagnostics) were removed from the README and are removed here, the synthetic/public latency claims are re-pointed to docs/eval-methodology.md, and the Local 35B column claim now lists all five committed ornith draw results and the three committed recordings",
   "classifications": {
     "corroborated": "backed by committed artifacts and re-checkable by the listed command",
     "corroboratable": "deterministically reproducible from committed sources by the listed command",
     "result-json-only": "backed by committed result JSON but the recording is uncommitted and not offline-replayable",
     "uncorroborated": "no committed artifact backs the figure; flagged as such in README"
   },
-  "claim_count": 21,
+  "claim_count": 19,
   "claims": [
     {
       "claim": "31-case synthetic golden set (10 ISOLATE_HOST, 9 BLOCK_IP, 12 IGNORE; 52 evidence assertions; dataset digest 2a6921379ee5370b; 132 recorded exchanges)",
-      "readme_location": "Top fold L3, Measured results L84-L86, Golden set L343-L356, Limitations L569, Repository map L601 & L606",
+      "readme_location": "README.md - opening, Results > Tier 1: synthetic golden set, Repository map, Limitations",
       "classification": "corroborated",
       "artifacts": [
         "eval/golden_dataset.json",
@@ -28,7 +28,7 @@
     },
     {
       "claim": "Synthetic Rules baseline - Decision accuracy 31/31 (100.0%), False-positive rate 0.0% (0/12), Missed detections 0/19, Mean tokens 0, Crashed runs 0",
-      "readme_location": "Measured results table L88-L97, Caveat L110",
+      "readme_location": "README.md - Results > Tier 1: synthetic golden set table and rules-baseline caveat",
       "classification": "corroborated",
       "artifacts": [
         "eval/results/agent.json",
@@ -41,7 +41,7 @@
     },
     {
       "claim": "Synthetic Agent - Decision accuracy 28/31 (90.3%), False-positive rate 16.7% (2/12), Missed detections 0/19, Mean tokens per alert 14,763 (14,763.2), Evidence recall 88.5%, Crashed runs 0, 3 wrong decisions (CASE-007-EXT-VPN, CASE-023-BENIGN-BACKUP-INTERNAL, CASE-019-EXT-MALWARE-CDN), recorded 2026-11-22T11:44:00Z at <=12 turns",
-      "readme_location": "Measured results table L88-L97, Caveat L110, Quickstart L184, Where it fails L362-L372, Public datasets L486",
+      "readme_location": "README.md - Results > Tier 1: synthetic golden set table, caveat, Quickstart",
       "classification": "corroborated",
       "artifacts": [
         "eval/results/agent.json",
@@ -53,18 +53,19 @@
     },
     {
       "claim": "Synthetic wall-clock latencies - Rules 1.3 ms p50 / 3.2 ms p95 (rules-baseline.txt: 2.8 ms p50 / 11.5 ms p95), Agent 28.7 s p50 / 117.7 s p95",
-      "readme_location": "Measured results table L93-L94, rule-latency prose L112",
+      "readme_location": "docs/eval-methodology.md - Wall-clock timing (hardware-dependent, non-reproducible) > Synthetic golden set; the README tables carry no latency rows",
       "classification": "uncorroborated",
       "artifacts": [
+        "docs/eval-methodology.md",
         "eval/results/agent.txt",
         "eval/results/rules-baseline.txt"
       ],
-      "verification": "none - wall-clock latency is non-reproducible in offline replay and excluded from python scripts/adversarial_check.py --harness-root . section 3",
+      "verification": "none - wall-clock latency is non-reproducible in offline replay and excluded from python scripts/adversarial_check.py --harness-root . section 3; the prose lives in docs/eval-methodology.md",
       "notes": "Census claim 4; FLAG-UNCORROBORATED stays uncorroborated; plan Section 4 requires a Measured results footnote flagging this offline."
     },
     {
-      "claim": "Test suite count (stale 56 at Quickstart L100 and Repository map L429; resolved to 87 tests)",
-      "readme_location": "Quickstart offline L189 (\"Run the test suite (87 tests)\"), Repository map L610 (\"87 pytest tests\")",
+      "claim": "Test suite count - 87 pytest tests, all offline (README Quickstart and Repository map say 87)",
+      "readme_location": "README.md - Quickstart (offline) (\"Run the test suite (87 tests)\"), Repository map (tests/)",
       "classification": "corroborated",
       "artifacts": [
         "pytest.ini",
@@ -76,7 +77,7 @@
     },
     {
       "claim": "Synthetic corpus parser/loader row counts (187, 82, 35 and 28 rows)",
-      "readme_location": "Running against your own logs L268",
+      "readme_location": "README.md - Quickstart (offline) own-logs section; asserted by scripts/verify_holdout_metrics.py",
       "classification": "corroboratable",
       "artifacts": [
         "eval/corpus_build.py",
@@ -87,7 +88,7 @@
     },
     {
       "claim": "Pass-8 real vendor export run - 13 public PCAP-ATTACK captures, 3 EVTX-ATTACK-SAMPLES exports, 4,996 endpoint events, 165 network sessions, 8,000 IDS alerts, 9 targets triaged (7 network IPs - 4 highest-volume participants + 3 highest-volume alert sources - 1 Windows host, 1 Linux host), replayed twice identically",
-      "readme_location": "Real vendor export run (pass 8) L270-L285",
+      "readme_location": "docs/eval-methodology.md - Pass history > Real vendor export run (pass 8); README.md - Repository map (eval/results/real-vendor-run)",
       "classification": "corroborated",
       "artifacts": [
         "eval/results/real-vendor-run.json",
@@ -100,7 +101,7 @@
     },
     {
       "claim": "Stage-4b real-vendor holdout dataset & disclosures - 37 cases (17 attack, 20 benign), gate revised 50+ to 37 (~2.7 pp per case), 17 absence assertions, 0 benign Windows control hosts",
-      "readme_location": "Real-vendor holdout (stage 4b, 37 cases) L287-L298",
+      "readme_location": "docs/eval-methodology.md - Pass history > Real-vendor holdout (stage 4b, 37 cases); README.md - Results > Tier 3: real-vendor holdout",
       "classification": "corroborated",
       "artifacts": [
         "eval/datasets/real-vendor-holdout.json",
@@ -111,7 +112,7 @@
     },
     {
       "claim": "Stage-4b Draw 0 rules baseline - 18/37 decisions agree (48.65%), prediction split 9 agree / 12 disagree / 16 uncertain (7/9 held, 10/12 held, 9/7 uncertain split), 4 divergent cases (HG-012, HG-013, HG-020, HG-021)",
-      "readme_location": "Real-vendor holdout (stage 4b, 37 cases) L298",
+      "readme_location": "docs/eval-methodology.md - Pass history (draw 0 checks); README.md - Results > Tier 3: real-vendor holdout table",
       "classification": "corroborated",
       "artifacts": [
         "eval/results/real-vendor-holdout-report.json",
@@ -122,7 +123,7 @@
     },
     {
       "claim": "Stage-4b redrawn live draws r1-r3 metrics - temperature 0.1, seed 7, max_tokens 5500, 12-turn cap, independent judge temperature 0.0; mean decision accuracy 62.16%, mean case-pass 5.41% / 2 of 37, unanimous pass@all3 2/37 / 5.4%, mean false positives 10/20, macro family accuracy 5.17%, absence recall 0.706, judge parse distribution 36 ok / 15 violation, replay gates all passed",
-      "readme_location": "Real-vendor holdout L300 & L302 (numbers now present in the README holdout section; the 9c08748a census flag is resolved)",
+      "readme_location": "docs/eval-methodology.md - Pass history; README.md - Results > Tier 3: real-vendor holdout table",
       "classification": "corroborated",
       "artifacts": [
         "eval/results/real-vendor-holdout-report.json",
@@ -144,7 +145,7 @@
     },
     {
       "claim": "Public datasets composition - 28 cases total (CIC-IDS2017: 18 cases - 5 host compromises, 1 external C2, 12 benign; NF-BoT-IoT: 10 cases - 9 internal hosts running attacks, 1 benign); 14 dev / 14 holdout split",
-      "readme_location": "Public datasets L374-L389, Limitations L570",
+      "readme_location": "README.md - Results > Tier 2: public-flow holdout intro, Limitations",
       "classification": "corroborated",
       "artifacts": [
         "eval/datasets/public.json",
@@ -155,18 +156,25 @@
       "notes": "Census claim 11; CORROBORATED, unchanged."
     },
     {
-      "claim": "Public holdout table (14 cases) - Local 35B column: five-draw mean 9.0/14 (64.3%, 45/70), FP 3.2/5 mean, Missed 1.6/9 mean, Tokens 27,263 mean, Cost $0; evidence recall 100% across draws",
-      "readme_location": "Public datasets - Local 35B column of the public holdout table L393-L400, evidence-recall sentence L486",
-      "classification": "result-json-only",
+      "claim": "Public holdout table (14 cases) - Local 35B column: five-draw mean 9.0/14 (64.3%, 45/70), FP 3.2/5 mean, Missed 1.6/9 mean, Tokens 27,263 mean, Cost $0; evidence recall 100% across draws; draws land two below (8/14, 8/14), two at (9/14, 9/14) and one above (11/14) the rules baseline at 9/14",
+      "readme_location": "README.md - Results > Tier 2: public-flow holdout (Local 35B column and per-draw bullet)",
+      "classification": "corroborated",
       "artifacts": [
-        "eval/results/public-holdout-ornith-final.json"
+        "eval/results/public-holdout-ornith.json",
+        "eval/results/public-holdout-ornith-final.json",
+        "eval/results/public-holdout-ornith-r3.json",
+        "eval/results/public-holdout-ornith-r4.json",
+        "eval/results/public-holdout-ornith-r5.json",
+        "eval/recordings/public-ornith-r3-holdout.jsonl",
+        "eval/recordings/public-ornith-r4-holdout.jsonl",
+        "eval/recordings/public-ornith-r5-holdout.jsonl"
       ],
-      "verification": "python scripts/adversarial_check.py --harness-root . (section 3 checks the result files); the ornith-final 11/14 recording genuinely does not exist, so this column is not offline-replayable; the offline-replayable local draws are ornith-r3 and ornith-r4 (README primary-flow commands 3-4, CI replay-eval)",
-      "notes": "Census claim 12; scoped to the Local 35B column at HEAD: the DeepSeek and GPT-6-Luna columns have committed offline-replayable recordings and are now indexed by a separate corroborated claim; result-json-only retained for the ornith-final column."
+      "verification": "python scripts/adversarial_check.py --harness-root . (sections 3 and 6: recomputes the five-draw mean and latency mean from the five committed JSONs and matches them against the README); the r3/r4/r5 recordings replay offline (REPLAY_PATH=eval/recordings/public-ornith-r{3,4,5}-holdout.jsonl); the ornith and ornith-final draws are result-JSON-backed only",
+      "notes": "Formerly result-json-only against ornith-final alone; widened at Wave 1 to all five committed draws. Three of five draws have committed offline-replayable recordings (r3, r4, r5)."
     },
     {
       "claim": "Public holdout table (14 cases) - Rules column (9/14, 64.3%), DeepSeek V4.1-Flash column (8/14, 57.1%) and GPT-6-Luna column (8/14, 57.1%)",
-      "readme_location": "Public datasets - Rules, DeepSeek V4.1-Flash and GPT-6-Luna columns of the public holdout table L393-L400, replay statement L413-L421",
+      "readme_location": "README.md - Results > Tier 2: public-flow holdout table (Rules, DeepSeek V4.1-Flash, GPT-6-Luna columns)",
       "classification": "corroborated",
       "artifacts": [
         "eval/results/public-rules-holdout.json",
@@ -179,21 +187,26 @@
       "notes": "New claim; split out of census claim 12 at HEAD - the DeepSeek and GPT-6-Luna holdout recordings are committed and replay offline, so these columns are corroborated rather than result-json-only."
     },
     {
-      "claim": "Public holdout latencies - Rules 43.4 ms p50 (cold-start range 4.8 to 46.7 ms), Local 35B 47.3 s, DeepSeek 33.1 s, GPT-6-Luna 10.0 s",
-      "readme_location": "Public datasets latency row L398, uncorroborated-latency prose L430-L433",
+      "claim": "Public holdout latencies - Rules 43.4 ms p50 (cold-start range 4.8 to 46.7 ms), Local 35B five-draw p50 mean 42.8 s (recomputed from the five committed summaries; the earlier README cell 47.3 s was the single-draw ornith-final p50), DeepSeek 33.1 s, GPT-6-Luna 10.0 s",
+      "readme_location": "docs/eval-methodology.md - Wall-clock timing (hardware-dependent, non-reproducible) > Public-flow holdout; the README tables carry no latency rows",
       "classification": "uncorroborated",
       "artifacts": [
+        "docs/eval-methodology.md",
         "eval/results/public-rules-holdout.txt",
+        "eval/results/public-holdout-ornith.txt",
         "eval/results/public-holdout-ornith-final.txt",
+        "eval/results/public-holdout-ornith-r3.txt",
+        "eval/results/public-holdout-ornith-r4.txt",
+        "eval/results/public-holdout-ornith-r5.txt",
         "eval/results/public-holdout-deepseek.txt",
         "eval/results/public-holdout-gpt6luna.txt"
       ],
-      "verification": "none - wall-clock latency is non-reproducible offline and excluded from python scripts/adversarial_check.py --harness-root . section 3",
-      "notes": "Census claim 13; FLAG-UNCORROBORATED stays uncorroborated; plan Section 4 requires a Public datasets footnote flagging this offline."
+      "verification": "none - wall-clock latency is non-reproducible offline and excluded from python scripts/adversarial_check.py --harness-root . section 3; the prose and the recomputed five-draw mean live in docs/eval-methodology.md",
+      "notes": "Census claim 13; FLAG-UNCORROBORATED stays uncorroborated; moved out of the README headline tables at Wave 1 into docs/eval-methodology.md with the committed .txt sources."
     },
     {
       "claim": "Local 35B holdout run-to-run noise - five draws: 9/14 (2026-11-22 11:11Z), 11/14 (11:40Z, 29 min apart, best-of-five, result-json-only, no committed recording), 8/14 (2026-11-26 r3, 0 crashes, 0 replay mismatches), 9/14 (2026-11-29 r4, committed recording, replays offline), 8/14 (2026-11-30 r5, committed recording, replays offline); mean 45/5 = 9.0/14 (64.3%) exactly level with the rules baseline; BOTIOT .148 and .6 recover at 53,428 and 36,408 tokens",
-      "readme_location": "Public datasets L435-L453 & L479-L484, Reproducing offline L492-L497",
+      "readme_location": "README.md - Results > Tier 2: public-flow holdout (five-draw mean bullet and noise sentence); docs/eval-methodology.md (Multi-draw variance narrative)",
       "classification": "corroborated",
       "artifacts": [
         "eval/results/public-holdout-ornith.json",
@@ -210,7 +223,7 @@
     },
     {
       "claim": "Ornith-r4 public-holdout draw - 9/14 (64.3%), 3/5 false positives, 2/9 missed, evidence recall 100%, mean 22,729.2 tokens/alert, recorded 2026-11-29T10:57:03Z, replays offline",
-      "readme_location": "Public datasets draw table L423-L426, primary-flow command 4 L519-L525",
+      "readme_location": "README.md - Quickstart (offline) r4 replay command; Repository map (eval/recordings/)",
       "classification": "corroborated",
       "artifacts": [
         "eval/recordings/public-ornith-r4-holdout.jsonl",
@@ -220,28 +233,8 @@
       "notes": "New claim; committed ornith-r4 draw indexed alongside the ornith-r3 draw in the Public datasets draw table."
     },
     {
-      "claim": "DeepSeek second holdout run (9/14)",
-      "readme_location": "Public datasets L445-L453",
-      "classification": "uncorroborated",
-      "artifacts": [
-        "README.md"
-      ],
-      "verification": "none - run not committed (README itself states the second DeepSeek holdout run was never committed)",
-      "notes": "Census claim 15; FLAG-UNCORROBORATED stays uncorroborated; plan Section 4 requires the inline tag \"[uncorroborated - run not committed]\" at README L451. No backing artifact exists; README.md is listed only as the committed file carrying the disclosure."
-    },
-    {
-      "claim": "Warm-prefix-cache loop diagnostics - 90,884 completion tokens vs ~580 cold, 3 timeouts at 180s, 27 to 39-minute zombie generations, 6/14 with crashes in uncapped draws, healthy turns 385 to 5,351 completion tokens",
-      "readme_location": "Public datasets L461-L475",
-      "classification": "uncorroborated",
-      "artifacts": [
-        "README.md"
-      ],
-      "verification": "none - observed in gitignored .reqlog diagnostics and uncommitted uncapped crash draws; no backing artifact exists in the repo",
-      "notes": "Census claim 16; FLAG-UNCORROBORATED stays uncorroborated; plan Section 4 requires the inline tag \"[uncorroborated - observed in gitignored .reqlog diagnostics and uncommitted uncapped draws]\". README.md is listed only as the committed file carrying the disclosure."
-    },
-    {
-      "claim": "Eval client cap parameters (stale \"max_tokens 8192, max_retries 0 and a 300s timeout\"; resolved to the pinned code values max_tokens 5500, max_retries 0, 900s timeout)",
-      "readme_location": "Public datasets L471-L472",
+      "claim": "Eval client cap parameters - max_tokens 5500, max_retries 0 and a 900.0s timeout, matching agent/client.py",
+      "readme_location": "docs/eval-methodology.md - Five-draw debugging postmortems (client cap parameters); backed by agent/client.py",
       "classification": "corroborated",
       "artifacts": [
         "agent/client.py",
@@ -252,7 +245,7 @@
     },
     {
       "claim": "Operational & configuration constants - 6 telemetry families, 4 SQLite tables, confidence_score 1-100, 15-row cap in query_triage_db, agent default 25 turns / eval 12 turns, pricing flags --price-in 0.10 --price-out 0.50 (GPT-6-Luna) and --price-in 0.05 --price-out 0.199 (DeepSeek)",
-      "readme_location": "What it does L7-L11, How it works L134 & L155, Reproducing offline L494-L497 & L513",
+      "readme_location": "README.md - What it does, Architecture and safety, Quickstart (offline)",
       "classification": "corroborated",
       "artifacts": [
         "parsers",
@@ -268,7 +261,7 @@
     },
     {
       "claim": "Ornith-r5 public-holdout draw - 8/14 (57.1%), 2/5 false positives, 3/9 missed, evidence recall 100%, mean 33,313.6 tokens/alert, replays offline with 0 non-latency mismatches",
-      "readme_location": "Public datasets draw table L423-L427, primary-flow command 5 L527-L533",
+      "readme_location": "README.md - Quickstart (offline) r5 replay command; Repository map (eval/recordings/)",
       "classification": "corroborated",
       "artifacts": [
         "eval/recordings/public-ornith-r5-holdout.jsonl",
