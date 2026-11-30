@@ -100,10 +100,20 @@ SYNTH_COLUMNS = {
 HOLD_HEADER = ("Metric", "Rules", "Local 35B", "DeepSeek V4.1-Flash", "GPT-6-Luna")
 HOLD_COLUMNS = {
     "Rules": ("eval/results/public-rules-holdout.json", "rules"),
-    "Local 35B": ("eval/results/public-holdout-ornith-final.json", "agent"),
+    # "Local 35B" is handled as the five-draw mean below (HOLD_MEAN_SOURCES),
+    # not a single-draw source.
     "DeepSeek V4.1-Flash": ("eval/results/public-holdout-deepseek.json", "agent"),
     "GPT-6-Luna": ("eval/results/public-holdout-gpt6luna.json", "agent"),
 }
+
+# Local 35B holdout column: five committed draws; the README cell is their mean.
+HOLD_MEAN_SOURCES = [
+    ("eval/results/public-holdout-ornith.json", "agent"),
+    ("eval/results/public-holdout-ornith-final.json", "agent"),
+    ("eval/results/public-holdout-ornith-r3.json", "agent"),
+    ("eval/results/public-holdout-ornith-r4.json", "agent"),
+    ("eval/results/public-holdout-ornith-r5.json", "agent"),
+]
 
 # Rules-only and holdout result files that must agree on the rules side.
 RULES_CROSSCHECK = [
@@ -394,6 +404,45 @@ def check_cell(label: str, cell: str, side: dict) -> str | None:
     return "UNKNOWN ROW (README row not covered by this check)"
 
 
+def check_mean_cell(label: str, cell: str, sides: list[dict]) -> str | None:
+    """Return None when the cell matches the mean over committed draw sides."""
+    lab = label.strip().lower()
+    if lab.startswith("latency"):
+        return "EXCLUDED"
+    n = len(sides)
+    cell = cell.replace("†", "").strip()
+    if lab == "accuracy":
+        correct, cases = sum(s["correct"] for s in sides), sum(s["cases"] for s in sides)
+        want = (round(correct / cases * (cases // n), 1), cases // n)
+        m = re.search(r"([\d.]+)/([\d]+)", cell)
+        got = (float(m.group(1)), int(m.group(2))) if m else None
+        got_p = [float(x) for x in re.findall(r"([\d.]+)%", cell)]
+        ok = got == want and got_p == [round(100 * correct / cases, 1)]
+        return None if ok else f"want {want} {round(100 * correct / cases, 1)}% got {got} {got_p}%"
+    if lab == "false positives":
+        fp, benign = sum(s["false_positives"] for s in sides), sum(s["benign_cases"] for s in sides)
+        want = (round(fp / n, 1), benign // n)
+        m = re.search(r"([\d.]+)/([\d]+)", cell)
+        got = (float(m.group(1)), int(m.group(2))) if m else None
+        return None if got == want else f"want {want} got {got}"
+    if lab == "missed detections":
+        missed, mal = sum(s["missed"] for s in sides), sum(s["malicious_cases"] for s in sides)
+        want = (round(missed / n, 1), mal // n)
+        m = re.search(r"([\d.]+)/([\d]+)", cell)
+        got = (float(m.group(1)), int(m.group(2))) if m else None
+        return None if got == want else f"want {want} got {got}"
+    if lab == "mean tokens per alert":
+        want = round(sum(s["mean_tokens_per_alert"] for s in sides) / n)
+        m = re.fullmatch(r"[\d,]+", cell.strip())
+        got = int(cell.replace(",", "")) if m else None
+        return None if got == want else f"want {want} got {cell!r}"
+    if lab == "cost per 1,000 alerts":
+        want = sum(s["cost_usd_per_1000_alerts"] for s in sides) / n
+        m = re.search(r"\$([\d.]+)", cell)
+        return None if m and abs(float(m.group(1)) - want) < 0.005 else f"want ${want} got {cell!r}"
+    return "UNKNOWN ROW (mean check not covered for this row)"
+
+
 def section_readme(h: str) -> tuple[list[str], list[str]]:
     problems: list[str] = []
     notes: list[str] = []
@@ -408,10 +457,36 @@ def section_readme(h: str) -> tuple[list[str], list[str]]:
         table = matches[0]
         notes.append(f"{name} table: header {' | '.join(header)}; {len(table) - 1} rows")
         loaded = {col: (load(os.path.join(h, path)), side) for col, (path, side) in columns.items()}
+        mean_sides: list[dict] | None = None
+        if name == "holdout":
+            # Local 35B column: assert every draw artifact exists, then load all
+            # five agent sides and check the cells against their mean.
+            missing = [p for p, _ in HOLD_MEAN_SOURCES
+                       if not os.path.exists(os.path.join(h, p))]
+            if missing:
+                problems.append(f"{name}/Local 35B: missing committed draw artifacts: {missing}")
+            mean_sides = []
+            for path, side_key in HOLD_MEAN_SOURCES:
+                if os.path.exists(os.path.join(h, path)):
+                    side = load(os.path.join(h, path)).get(side_key)
+                    if side is None:
+                        problems.append(f"{name}/Local 35B: no '{side_key}' side in {path}")
+                    else:
+                        mean_sides.append(side)
         excluded: list[str] = []
         for row in table[1:]:
             label, cells = row[0], row[1:]
             for col, cell in zip(header[1:], cells):
+                if col == "Local 35B" and mean_sides is not None:
+                    verdict = check_mean_cell(label, cell, mean_sides)
+                    if verdict == "EXCLUDED":
+                        excluded.append(label)
+                        break
+                    if verdict is None:
+                        notes.append(f"{name} | {label} | {col}: {cell} == five-draw mean of {len(mean_sides)} committed draws")
+                    else:
+                        problems.append(f"{name} | {label} | {col}: cell {cell!r} -> {verdict} (five-draw mean of HOLD_MEAN_SOURCES)")
+                    continue
                 payload, side_key = loaded[col]
                 side = payload.get(side_key)
                 if side is None:

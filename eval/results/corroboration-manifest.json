@@ -155,7 +155,7 @@
       "notes": "Census claim 11; CORROBORATED, unchanged."
     },
     {
-      "claim": "Public holdout table (14 cases) - Local 35B column: 11/14 (78.6%), FP 3/5, Missed 0/9, Tokens 27,616, Cost $0; evidence recall 100%",
+      "claim": "Public holdout table (14 cases) - Local 35B column: five-draw mean 9.0/14 (64.3%, 45/70), FP 3.2/5 mean, Missed 1.6/9 mean, Tokens 27,263 mean, Cost $0; evidence recall 100% across draws",
       "readme_location": "Public datasets - Local 35B column of the public holdout table L393-L400, evidence-recall sentence L486",
       "classification": "result-json-only",
       "artifacts": [
@@ -206,7 +206,7 @@
         "eval/recordings/public-ornith-r5-holdout.jsonl"
       ],
       "verification": "REPLAY_PATH=eval/recordings/public-ornith-r3-holdout.jsonl .venv/bin/python -m eval.run_evals --mode replay --dataset eval/datasets/public.json --split holdout --cases-dir data/public/cases --no-build --label ci-replay-ornith-r3 and the equivalent r4 replay (REPLAY_PATH=eval/recordings/public-ornith-r4-holdout.jsonl --label ci-replay-ornith-r4) and the equivalent r5 replay (REPLAY_PATH=eval/recordings/public-ornith-r5-holdout.jsonl --label ci-replay-ornith-r5); all three in CI replay-eval; also python scripts/adversarial_check.py --harness-root . (section 5)",
-      "notes": "Census claim 14; updated at HEAD with the fifth committed draw (ornith-r5, 8/14) - the mean of the five draws is 9.0/14 (64.3%), exactly level with the rules baseline, and the 11/14 headline is best-of-five, not the expected value. Draws land one case on either side of rules."
+      "notes": "Census claim 14; updated at HEAD with the fifth committed draw (ornith-r5, 8/14) - the mean of the five draws is 9.0/14 (64.3%), exactly level with the rules baseline, and the table headline is the five-draw mean; ornith-final's 11/14 (best of five) is result-json-only and kept on record, not the headline. Draws land one case on either side of rules."
     },
     {
       "claim": "Ornith-r4 public-holdout draw - 9/14 (64.3%), 3/5 false positives, 2/9 missed, evidence recall 100%, mean 22,729.2 tokens/alert, recorded 2026-11-29T10:57:03Z, replays offline",
