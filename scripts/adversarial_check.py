@@ -758,7 +758,6 @@ def section_readme_consistency(h: str) -> tuple[list[str], list[str]]:
                                 f"git HEAD {git_head!r}")
             else:
                 pin_note = f"manifest pinned to {pin[:8]} == ancestor of git HEAD"
-        git_branch = branch.stdout.strip()
         manifest_branch = man.get("branch")
         if os.environ.get("GITHUB_ACTIONS") == "true":
             # Actions checks out the PR merge commit on a detached HEAD, so there
