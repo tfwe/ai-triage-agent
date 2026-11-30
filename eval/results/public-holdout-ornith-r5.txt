@@ -1,0 +1,16 @@
+mode=record model=ornith-1.5-35b-a3b-apex-i-nanoplus cases=14 split=holdout dataset=1a55263e23499af0 at 2026-11-30T00:16:05Z
+
+  metric                             rules           agent
+  ------------------------------------------------------
+  Decision accuracy                   9/14            8/14
+  Accuracy                           64.3%           57.1%
+  False-positive rate               100.0%           40.0%
+  False positives                      5/5             2/5
+  Missed detections                    0/9             3/9
+  Latency p50                      53.8 ms      49401.7 ms
+  Latency p95                     696.5 ms     345696.3 ms
+  Mean tokens / alert                  n/a         33313.6
+  Evidence recall                      n/a          100.0%
+  Crashed runs                           0               0
+  Cost (run)                       $0.0000         $0.0000
+  Cost / 1,000 alerts                $0.00           $0.00
