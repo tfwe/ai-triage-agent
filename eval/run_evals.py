@@ -22,9 +22,17 @@ import statistics
 import sys
 import time
 from datetime import datetime, timezone
+from typing import Any
 
 import database
-from agent.client import ClientError, LLMClient, OpenAIClient, build_client
+from agent.client import (
+    ClientError,
+    LLMClient,
+    OpenAIClient,
+)
+from agent.client import (
+    build_client as _build_client,
+)
 from agent.core import run_triage_agent
 from agent.rules import classify
 from config import settings
@@ -69,6 +77,13 @@ ASSERTION_TYPES = ("attribution", "action", "restraint", "absence", "evidence")
 # The absence judge is deterministic: temperature 0, a fixed prompt, and its
 # raw output recorded in the result artifact (protocol §3.6).
 JUDGE_TEMPERATURE = 0.0
+# Draw sampling seed, env-configurable so three judged draws can run at
+# distinct seeds (LLM_SEED=17, 18, ...) without a code edit per draw. The
+# default 7 is agent/client.py's own default, so every replay and every run
+# without LLM_SEED set is byte-identical to before. The judge client keeps
+# its own fixed seed 7: it is deterministic at temperature 0 and its seed is
+# deliberately not env-configurable.
+LLM_SEED = int(os.environ.get("LLM_SEED", "7"))
 JUDGE_SYSTEM = (
     "You are a strict, deterministic fact-checking judge. Compare a triage "
     "verdict against a list of forbidden claims. The verdict violates the "
@@ -258,10 +273,38 @@ def build_judge_client(mode: str = "live") -> LLMClient | None:
         base_url=base_url,
         api_key=api_key,
         temperature=JUDGE_TEMPERATURE,
-        seed=7,
+        seed=7,  # judge keeps a fixed seed; only LLM_SEED is env-configurable
         timeout=900.0,
         max_tokens=5500,
     )
+
+
+def build_client(
+    mode: str | None = None,
+    replay_path: str | None = None,
+    record_path: str | None = None,
+) -> LLMClient:
+    """Build the draw client, stamping the env-resolved LLM_SEED onto it.
+
+    agent.client.build_client constructs the inner OpenAIClient with its own
+    fixed default seed (7); this wrapper re-stamps the seed read from LLM_SEED
+    so a judged draw can be re-run at a distinct seed without a code edit.
+    Recording wrappers are unwrapped (same walk write_v2_result uses for the
+    pinned block) so recorded draws honour LLM_SEED too. Replay mode has no
+    OpenAIClient to stamp and stays untouched. Default 7 == the client's own
+    default, so runs without LLM_SEED behave exactly as before.
+    """
+    client = _build_client(mode, replay_path=replay_path, record_path=record_path)
+    inner: Any = client
+    while inner is not None and not isinstance(inner, OpenAIClient):
+        inner = getattr(inner, "client", None) or getattr(inner, "inner", None)
+    if isinstance(inner, OpenAIClient):
+        inner.seed = LLM_SEED
+    # Mirror the resolved seed onto the wrapper (RecordingClient/ReplayClient
+    # carry no .seed of their own) so build_client().seed is auditable; the
+    # wrappers never read it.
+    client.seed = LLM_SEED  # type: ignore[attr-defined]
+    return client
 
 
 def evaluate_agent_v2(
@@ -979,8 +1022,10 @@ def main(argv: list[str] | None = None) -> int:
         client = build_client(mode=args.mode)
         model = client.model
 
+    seed_part = f" seed={LLM_SEED}" if client else ""
     print(f"[eval] mode={args.mode} model={model} cases={len(dataset)} "
-          f"split={args.split or 'all'} dataset={dataset_digest(digest_paths)}")
+          f"split={args.split or 'all'}{seed_part} "
+          f"dataset={dataset_digest(digest_paths)}")
 
     label = args.label or (model.replace("/", "-").replace(":", "-")
                            if client else "rules-only")
