@@ -2,7 +2,7 @@
   "schema_version": 1,
   "manifest": "eval/results/corroboration-manifest.json",
   "repo": "tfwe/ai-triage-agent",
-  "pin_commit": "77eeac318c304d3355b257fd37c342fdaf8b0c2d",
+  "pin_commit": "44dbe57bdbf37854a0f6c1ffe1ff7e33480eba88",
   "branch": "pass12-rubric-9",
   "source": "Phase-1 audit Section 2 (18-claim headline-number census) with pass12 plan.md Section 4 resolutions applied",
   "classifications": {
