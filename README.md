@@ -215,7 +215,7 @@ TRIAGE_DB_PATH=data/processed/triage.db python -m agent.core <host-or-ip> --mode
 - `eval/results/`: 23 result JSONs plus 23 `.txt` summaries across all three tiers (`agent`, `rules-baseline`, `public-rules-*`, `public-dev-*`, `public-holdout-*`, `real-vendor-run`, `real-vendor-holdout-draw0`, `real-vendor-holdout-ij-r{1,2,3}` with `-replay` twins and `-report`), plus `corroboration-manifest.json`.
 - `eval/results/corroboration-manifest.json`: Claim-to-artifact index mapping 19 headline claims to committed evidence files at HEAD `a8c267e`.
 - `docs/eval-methodology.md`: Evaluation pass history, multi-draw variance, debugging postmortems, and non-reproducible wall-clock timing.
-- `tests/`: 87 pytest tests (offline; no network, model, or API key).
+- `tests/`: 89 pytest tests (offline; no network, model, or API key — the agent's real turn loop is exercised against an in-process mock OpenAI-compatible server bound to localhost).
 - `Dockerfile`, `docker-entrypoint.py`: Container build, pre-flight check. (A previous `docker-compose.yml` wrapper was removed: it overrode `OLLAMA_BASE_URL` with a hardcoded `host.docker.internal:11434` that matched no deployed endpoint, and no gate verified it — runtime config is passed via `-e` flags on `docker run` instead.)
 - `pyproject.toml`, `requirements.txt`, `requirements-lock.txt`, `requirements-dev.txt`: Project metadata, runtime pins, frozen lockfile, dev extras.
 - `.env.example`: All settings with placeholder values.
