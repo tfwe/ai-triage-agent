@@ -54,6 +54,10 @@ def parse_linux_logs(base_dir: str, output_dir: str):
                             try:
                                 data = match.groupdict()
                                 data['status_code'] = int(data['status_code'])
+                                # Web CLF timestamps keep their source offset form:
+                                # committed synthetic-replay recordings hash tool
+                                # results that embed these strings, so rewriting
+                                # them would invalidate the replays.
                                 log = WebAccessEvent(**data)
                                 host_timelines[hostname]["web_access"].append(log.model_dump(mode='json'))
                             except ValidationError:

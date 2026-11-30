@@ -7,8 +7,10 @@ from pydantic import ValidationError
 
 try:  # imported as a package module
     from .schemas import WinEvent
+    from .timestamps import normalize_timestamp
 except ImportError:  # executed as a plain script
     from schemas import WinEvent
+    from timestamps import normalize_timestamp
 
 def strip_namespace(tag):
     # Windows XML tags look like {http://schemas.microsoft.com/...}Event
@@ -64,7 +66,9 @@ def parse_xml_events(file_path: str):
                         event_data[key] = val
 
             raw_dict = {
-                "timestamp": timestamp,
+                # Normalize to UTC ISO-8601 at the parser boundary (SystemTime
+                # may carry 'Z' or an explicit offset).
+                "timestamp": normalize_timestamp(timestamp),
                 "event_id": int(event_id),
                 "hostname": hostname,
                 "channel": channel,
