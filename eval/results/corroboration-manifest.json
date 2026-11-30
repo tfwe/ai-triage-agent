@@ -4,7 +4,7 @@
   "repo": "tfwe/ai-triage-agent",
   "pin_commit": "a8c267ec964a1f8ef0d82d95bd7ff1cbb9545d6a",
   "branch": "master",
-  "source": "Phase-1 audit Section 2 (18-claim headline-number census) with pass12 plan.md Section 4 resolutions applied; reconciled at Wave 1 to HEAD a8c267e/master: the two README-only unbacked claims (DeepSeek second holdout run; warm-prefix-cache loop diagnostics) were removed from the README and are removed here, the synthetic/public latency claims are re-pointed to docs/eval-methodology.md, and the Local 35B column claim was re-based on 2026-11-30 to the five recorded ornith draws (r3-r7) with their committed recordings; the two pre-recording-discipline draws (ornith, ornith-final) are demoted to historical context",
+  "source": "Phase-1 audit Section 2 (18-claim headline-number census) with pass12 plan.md Section 4 resolutions applied; reconciled at Wave 1 to HEAD a8c267e/master: the two README-only unbacked claims (DeepSeek second holdout run; warm-prefix-cache loop diagnostics) were removed from the README and are removed here, the synthetic/public latency claims are re-pointed to docs/eval-methodology.md, and the Local 35B column claim was re-based on 2026-11-30 to the recorded ornith draws (r3-r7) with their committed recordings and then to the eight recorded draws (r3-r10, with r8-r10 judge sidecars) in the pass13-wave4 refresh; the two pre-recording-discipline draws (ornith, ornith-final) are demoted to historical context",
   "classifications": {
     "corroborated": "backed by committed artifacts and re-checkable by the listed command",
     "corroboratable": "deterministically reproducible from committed sources by the listed command",
@@ -64,16 +64,16 @@
       "notes": "Census claim 4; FLAG-UNCORROBORATED stays uncorroborated; plan Section 4 requires a Measured results footnote flagging this offline."
     },
     {
-      "claim": "Test suite count - 87 pytest tests, all offline (README Quickstart and Repository map say 87)",
-      "readme_location": "README.md - Quickstart (offline) (\"Run the test suite (87 tests)\"), Repository map (tests/)",
+      "claim": "Test suite count - 113 pytest tests, all offline (README Quickstart and Repository map say 113)",
+      "readme_location": "README.md - Quickstart (offline) (\"Run the offline test suite (113 tests)\"), Repository map (tests/)",
       "classification": "corroborated",
       "artifacts": [
         "pytest.ini",
         "tests",
         ".github/workflows/ci.yml"
       ],
-      "verification": "python -m pytest (87 passed; CI ci/tests job 87/87)",
-      "notes": "Census claim 5; FLAG-UNCORROBORATED (stale 56) resolved by plan Sections 2-4: README updated to 87, corroborated by python -m pytest and CI."
+      "verification": "python -m pytest (113 passed; CI ci/tests job 113/113)",
+      "notes": "Census claim 5; FLAG-UNCORROBORATED (stale 56) resolved by plan Sections 2-4: README updated to 87, corroborated by python -m pytest and CI. Re-based on 2026-11-30 to 113 in the pass13-wave4 refresh (87 -> 89 -> 113); both README mentions updated."
     },
     {
       "claim": "Synthetic corpus parser/loader row counts (187, 82, 35 and 28 rows)",
@@ -156,7 +156,7 @@
       "notes": "Census claim 11; CORROBORATED, unchanged."
     },
     {
-      "claim": "Public holdout table (14 cases) - Local 35B column: five-draw mean 8.6/14 (61.4%, 43/70), FP 3.4/5 mean, Missed 1.8/9 mean, Tokens 29,104 mean, Cost $0; evidence recall 100% across draws; draws land two below (8/14, 8/14) and three at (9/14, 9/14, 9/14) the rules baseline at 9/14",
+      "claim": "Public holdout table (14 cases) - Local 35B column: eight-draw mean 8.4/14 (59.8%, 67/112), FP 3.6/5 mean, Missed 1.9/9 mean, Tokens 30,325 mean, Cost $0; evidence recall 100% across draws; draws land five below (8/14: r3, r5, r8, r9, r10) and three at (9/14: r4, r6, r7) the rules baseline at 9/14; the r8-r10 draws are three same-outcome draws (deterministic trajectory at temp 0.1/seed 7 on the current serving stack; distinct recording bytes), all missing CIC-192-168-10-9 which r6/r7 caught, at healthy latency (~31 s p50)",
       "readme_location": "README.md - Results > Tier 2: public-flow holdout (Local 35B column and per-draw bullet)",
       "classification": "corroborated",
       "artifacts": [
@@ -165,14 +165,23 @@
         "eval/results/public-holdout-ornith-r5.json",
         "eval/results/public-holdout-ornith-r6.json",
         "eval/results/public-holdout-ornith-r7.json",
+        "eval/results/public-holdout-ornith-r8.json",
+        "eval/results/public-holdout-ornith-r9.json",
+        "eval/results/public-holdout-ornith-r10.json",
+        "eval/results/public-holdout-ornith-r8.judge.json",
+        "eval/results/public-holdout-ornith-r9.judge.json",
+        "eval/results/public-holdout-ornith-r10.judge.json",
         "eval/recordings/public-ornith-r3-holdout.jsonl",
         "eval/recordings/public-ornith-r4-holdout.jsonl",
         "eval/recordings/public-ornith-r5-holdout.jsonl",
         "eval/recordings/public-ornith-r6-holdout.jsonl",
-        "eval/recordings/public-ornith-r7-holdout.jsonl"
+        "eval/recordings/public-ornith-r7-holdout.jsonl",
+        "eval/recordings/public-ornith-r8-holdout.jsonl",
+        "eval/recordings/public-ornith-r9-holdout.jsonl",
+        "eval/recordings/public-ornith-r10-holdout.jsonl"
       ],
-      "verification": "python scripts/adversarial_check.py --harness-root . (sections 3 and 6: recomputes the five-draw mean and latency mean from the five recorded result JSONs, r3-r7, and matches them against the README); the r3-r7 recordings replay offline (REPLAY_PATH=eval/recordings/public-ornith-r{3,4,5,6,7}-holdout.jsonl); the ornith and ornith-final draws predate the recording discipline and are result-JSON-backed only",
-      "notes": "Re-based on 2026-11-30 to the five recorded draws (r3-r7); the mean now trails the rules baseline (8.6/14 vs 9/14). The two pre-recording-discipline draws (ornith, ornith-final) are demoted to historical context; ornith-final's 11/14 (78.6%) remains the best-ever draw on record."
+      "verification": "python scripts/adversarial_check.py --harness-root . (sections 3 and 6: recomputes the eight-draw mean and latency mean from the eight recorded result JSONs, r3-r10, and matches them against the README); the r3-r10 recordings replay offline (REPLAY_PATH=eval/recordings/public-ornith-r{3,4,5,6,7,8,9,10}-holdout.jsonl); the ornith and ornith-final draws predate the recording discipline and are result-JSON-backed only",
+      "notes": "Re-based on 2026-11-30 to the eight recorded draws (r3-r10; r8-r10 added with judge sidecars in the pass13-wave4 refresh); the mean now trails the rules baseline (8.4/14 vs 9/14). The two pre-recording-discipline draws (ornith, ornith-final) are demoted to historical context; ornith-final's 11/14 (78.6%) remains the best-ever draw on record."
     },
     {
       "claim": "Public holdout table (14 cases) - Rules column (9/14, 64.3%), DeepSeek V4.1-Flash column (8/14, 57.1%) and GPT-6-Luna column (8/14, 57.1%)",
@@ -189,7 +198,7 @@
       "notes": "New claim; split out of census claim 12 at HEAD - the DeepSeek and GPT-6-Luna holdout recordings are committed and replay offline, so these columns are corroborated rather than result-json-only."
     },
     {
-      "claim": "Public holdout latencies - Rules 43.4 ms p50 (cold-start range 4.8 to 46.7 ms), Local 35B five-draw p50 mean 122.7 s (recomputed from the five recorded summaries r3-r7; the r6/r7 draws ran under slower serving conditions later on 2026-11-30, not a model change), DeepSeek 33.1 s, GPT-6-Luna 10.0 s",
+      "claim": "Public holdout latencies - Rules 43.4 ms p50 (cold-start range 4.8 to 46.7 ms), Local 35B eight-draw p50 mean 88.5 s (recomputed from the eight recorded summaries r3-r10; the r6/r7 draws ran under slower serving conditions later on 2026-11-30 and the r8-r10 draws at ~31 s under healthy serving the same night, not a model change), DeepSeek 33.1 s, GPT-6-Luna 10.0 s",
       "readme_location": "docs/eval-methodology.md - Wall-clock timing (hardware-dependent, non-reproducible) > Public-flow holdout; the README tables carry no latency rows",
       "classification": "uncorroborated",
       "artifacts": [
@@ -200,15 +209,18 @@
         "eval/results/public-holdout-ornith-r5.txt",
         "eval/results/public-holdout-ornith-r6.txt",
         "eval/results/public-holdout-ornith-r7.txt",
+        "eval/results/public-holdout-ornith-r8.txt",
+        "eval/results/public-holdout-ornith-r9.txt",
+        "eval/results/public-holdout-ornith-r10.txt",
         "eval/results/public-holdout-deepseek.txt",
         "eval/results/public-holdout-gpt6luna.txt"
       ],
-      "verification": "none - wall-clock latency is non-reproducible offline and excluded from python scripts/adversarial_check.py --harness-root . section 3; the prose and the recomputed five-draw mean live in docs/eval-methodology.md",
-      "notes": "Census claim 13; FLAG-UNCORROBORATED stays uncorroborated; moved out of the README headline tables at Wave 1 into docs/eval-methodology.md with the committed .txt sources; recomputed mean re-based on 2026-11-30 to the recorded r3-r7 set."
+      "verification": "none - wall-clock latency is non-reproducible offline and excluded from python scripts/adversarial_check.py --harness-root . section 3; the prose and the recomputed eight-draw mean live in docs/eval-methodology.md",
+      "notes": "Census claim 13; FLAG-UNCORROBORATED stays uncorroborated; moved out of the README headline tables at Wave 1 into docs/eval-methodology.md with the committed .txt sources; recomputed mean re-based on 2026-11-30 to the recorded r3-r10 set (r8-r10 at ~31 s under healthy serving)."
     },
     {
-      "claim": "Local 35B holdout run-to-run noise - five recorded draws: 8/14 (2026-11-26 r3, 0 crashes, 0 replay mismatches), 9/14 (2026-11-29 r4, committed recording, replays offline), 8/14 (2026-11-30 r5, committed recording, replays offline), 9/14 (2026-11-30 r6, committed recording, replays offline), 9/14 (2026-11-30 r7, committed recording, replays offline); mean 43/5 = 8.6/14 (61.4%), which trails the rules baseline at 9/14; two earlier 2026-11-22 draws (9/14, 11/14) predate the recording discipline and are historical context only; BOTIOT .148 and .6 recover at 53,428 and 36,408 tokens",
-      "readme_location": "README.md - Results > Tier 2: public-flow holdout (five-draw mean bullet and noise sentence); docs/eval-methodology.md (Multi-draw variance narrative)",
+      "claim": "Local 35B holdout run-to-run noise - eight recorded draws: 8/14 (2026-11-26 r3, 0 crashes, 0 replay mismatches), 9/14 (2026-11-29 r4, committed recording, replays offline), 8/14 (2026-11-30 r5, committed recording, replays offline), 9/14 (2026-11-30 r6, committed recording, replays offline), 9/14 (2026-11-30 r7, committed recording, replays offline), 8/14 (2026-11-30 r8, committed recording with judge sidecar, replays offline), 8/14 (2026-11-30 r9, committed recording with judge sidecar, replays offline), 8/14 (2026-11-30 r10, committed recording with judge sidecar, replays offline); mean 67/112 = 8.4/14 (59.8%), which trails the rules baseline at 9/14; two earlier 2026-11-22 draws (9/14, 11/14) predate the recording discipline and are historical context only; BOTIOT .148 and .6 recover at 53,428 and 36,408 tokens",
+      "readme_location": "README.md - Results > Tier 2: public-flow holdout (eight-draw mean bullet and noise sentence); docs/eval-methodology.md (Multi-draw variance narrative)",
       "classification": "corroborated",
       "artifacts": [
         "eval/results/public-holdout-ornith-r3.json",
@@ -222,8 +234,8 @@
         "eval/recordings/public-ornith-r6-holdout.jsonl",
         "eval/recordings/public-ornith-r7-holdout.jsonl"
       ],
-      "verification": "REPLAY_PATH=eval/recordings/public-ornith-r3-holdout.jsonl .venv/bin/python -m eval.run_evals --mode replay --dataset eval/datasets/public.json --split holdout --cases-dir data/public/cases --no-build --label ci-replay-ornith-r3 and the equivalent r4 and r5 replays (REPLAY_PATH=eval/recordings/public-ornith-r4-holdout.jsonl --label ci-replay-ornith-r4; REPLAY_PATH=eval/recordings/public-ornith-r5-holdout.jsonl --label ci-replay-ornith-r5; all three in CI replay-eval) and the r6 and r7 replays (REPLAY_PATH=eval/recordings/public-ornith-r6-holdout.jsonl --label ci-replay-ornith-r6; REPLAY_PATH=eval/recordings/public-ornith-r7-holdout.jsonl --label ci-replay-ornith-r7); all five replay with 0 mismatches; also python scripts/adversarial_check.py --harness-root . (section 5)",
-      "notes": "Census claim 14; re-based on 2026-11-30 with the recorded r6 and r7 draws - the mean of the five recorded draws is 8.6/14 (61.4%), which trails the rules baseline, and the table headline is the five-draw mean; ornith and ornith-final (11/14, best-ever draw) are demoted to historical context. Draws land two below and three at rules."
+      "verification": "REPLAY_PATH=eval/recordings/public-ornith-r3-holdout.jsonl .venv/bin/python -m eval.run_evals --mode replay --dataset eval/datasets/public.json --split holdout --cases-dir data/public/cases --no-build --label ci-replay-ornith-r3 and the equivalent r4 and r5 replays (REPLAY_PATH=eval/recordings/public-ornith-r4-holdout.jsonl --label ci-replay-ornith-r4; REPLAY_PATH=eval/recordings/public-ornith-r5-holdout.jsonl --label ci-replay-ornith-r5; all three in CI replay-eval) and the r6, r7, r8, r9 and r10 replays (REPLAY_PATH=eval/recordings/public-ornith-r6-holdout.jsonl --label ci-replay-ornith-r6; REPLAY_PATH=eval/recordings/public-ornith-r7-holdout.jsonl --label ci-replay-ornith-r7; REPLAY_PATH=eval/recordings/public-ornith-r8-holdout.jsonl --label ci-replay-ornith-r8; REPLAY_PATH=eval/recordings/public-ornith-r9-holdout.jsonl --label ci-replay-ornith-r9; REPLAY_PATH=eval/recordings/public-ornith-r10-holdout.jsonl --label ci-replay-ornith-r10); all eight replay with 0 mismatches; also python scripts/adversarial_check.py --harness-root . (section 5)",
+      "notes": "Census claim 14; re-based on 2026-11-30 with the recorded r6 and r7 draws, and on 2026-11-30 (pass13-wave4 refresh) with the recorded r8, r9 and r10 draws (judge sidecars committed) - the mean of the eight recorded draws is 8.4/14 (59.8%), which trails the rules baseline, and the table headline is the eight-draw mean; ornith and ornith-final (11/14, best-ever draw) are demoted to historical context. Draws land five below and three at rules; the r8-r10 draws are three same-outcome draws (deterministic trajectory at temp 0.1/seed 7 on the current serving stack), all missing CIC-192-168-10-9, which r6/r7 caught."
     },
     {
       "claim": "Ornith-r4 public-holdout draw - 9/14 (64.3%), 3/5 false positives, 2/9 missed, evidence recall 100%, mean 22,729.2 tokens/alert, recorded 2026-11-29T10:57:03Z, replays offline",
