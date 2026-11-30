@@ -392,24 +392,32 @@ Held-out split, 14 cases:
 
 | Metric | Rules | Local 35B | DeepSeek V4.1-Flash | GPT-6-Luna |
 |---|---|---|---|---|
-| Accuracy | 9/14 (64.3%) | 11/14 (78.6%)* | 8/14 (57.1%)* | 8/14 (57.1%)* |
-| False positives | 5/5 | 3/5 | 3/5 | 2/5 |
-| Missed detections | 0/9 | 0/9 | 3/9 | 3/9 |
+| Accuracy | 9/14 (64.3%) | 9.0/14 (64.3%)† | 8/14 (57.1%)* | 8/14 (57.1%)* |
+| False positives | 5/5 | 3.2/5† | 3/5 | 2/5 |
+| Missed detections | 0/9 | 1.6/9† | 3/9 | 3/9 |
 | Latency p50 | 43.4 ms | 47.3 s | 33.1 s | 10.0 s |
-| Mean tokens per alert | 0 | 27,616 | 37,299 | 16,158 |
+| Mean tokens per alert | 0 | 27,263† | 37,299 | 16,158 |
 | Cost per 1,000 alerts | $0 | $0 | $2.51 | $2.31 |
 
-Every figure above is quoted from a committed file: the three model columns
-from `eval/results/public-holdout-ornith-final.txt` (Local 35B),
-`public-holdout-deepseek.txt` and `public-holdout-gpt6luna.txt`, the rules
-column from `public-rules-holdout.txt`. The rules latency is model-independent,
-so the table takes it from the dedicated rules run rather than re-quoting it
-from inside each model run, where cold-start noise moved it between 4.8 and
-46.7 ms.
+Every figure above is quoted from a committed file: the Local 35B column is
+the five-draw mean of the committed result artifacts listed below, the
+DeepSeek V4.1-Flash and GPT-6-Luna columns are single draws from
+`public-holdout-deepseek.txt` and `public-holdout-gpt6luna.txt`, and the
+rules column from `public-rules-holdout.txt`. The rules latency is
+model-independent, so the table takes it from the dedicated rules run rather
+than re-quoting it from inside each model run, where cold-start noise moved
+it between 4.8 and 46.7 ms.
 
-\* The Local 35B (ornith-final, 11/14 = 78.6%) accuracy column is
-result-JSON-backed only (recording uncommitted; not offline-replayable): the
-result artifact backing it is `eval/results/public-holdout-ornith-final.json`.
+† The Local 35B column is the mean of five committed draws:
+`eval/results/public-holdout-ornith.json` (draw 1, 9/14),
+`public-holdout-ornith-final.json` (11/14),
+`public-holdout-ornith-r3.json` (8/14),
+`public-holdout-ornith-r4.json` (9/14) and
+`public-holdout-ornith-r5.json` (8/14). Three of the five draws (ornith-r3,
+ornith-r4, ornith-r5) have committed recordings which replay offline; the
+ornith-final draw (best of five, 11/14 = 78.6%) and draw 1 (9/14) are
+result-JSON-backed only, so the mean is four-fifths replay-backed per draw
+and the headline is deliberately the mean, not the best draw.
 The DeepSeek V4.1-Flash and GPT-6-Luna columns are backed by both their
 result artifacts (`eval/results/public-holdout-deepseek.json` and
 `eval/results/public-holdout-gpt6luna.json`; rules column:
@@ -442,8 +450,9 @@ five runs are committed (`public-holdout-ornith.txt`,
 `public-holdout-ornith-final.txt`, `public-holdout-ornith-r3.txt`,
 `public-holdout-ornith-r4.txt`, `public-holdout-ornith-r5.txt`). The mean of
 the five draws is 45 of 70 = 9.0/14 = 64.3% — exactly level with the rules
-baseline at 9/14 (64.3%). Read the table as one draw each: the 11/14
-headline is the best of five draws, not the expected value. The r5 draw
+baseline at 9/14 (64.3%). The headline cell is the five-draw mean, not the
+best draw: ornith-final's 11/14 (78.6%) stays on record as the best of five,
+result-JSON-backed only. The r5 draw
 landed below rules (8 vs 9) — stated plainly, one case on either side of the
 rules baseline is what run-to-run noise at n=14 looks like: the local
 model's draws span 8/14 to 11/14, with three draws below, one at and one
