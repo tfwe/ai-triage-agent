@@ -32,10 +32,11 @@ Six sections, one SECTION line each, exit 1 if any section FAILs:
                        hardcoded literals -- and asserts the README and
                        docs/eval-methodology.md match: synthetic agent 28/31
                        and rules 31/31 (agent.json, cross-checked against
-                       rules-baseline.json); the public-holdout five-draw
-                       accuracy mean (sum over the five recorded ornith draws,
-                       r3-r7) and latency p50 mean (mean of the five
-                       agent.latency_p50_ms values, which belongs in the
+                       rules-baseline.json); the public-holdout eight-draw
+                       accuracy mean (sum over the eight recorded ornith
+                       draws, r3-r10) and latency p50 mean (mean of the
+                       eight agent.latency_p50_ms values, which belongs in
+                       the
                        methodology doc, not the README tables); the real-vendor
                        strict case-pass and benign false positives
                        (aggregate.mean of real-vendor-holdout-report.json,
@@ -116,13 +117,13 @@ SYNTH_COLUMNS = {
 HOLD_HEADER = ("Metric", "Rules", "Local 35B", "DeepSeek V4.1-Flash", "GPT-6-Luna")
 HOLD_COLUMNS = {
     "Rules": ("eval/results/public-rules-holdout.json", "rules"),
-    # "Local 35B" is handled as the five-draw mean below (HOLD_MEAN_SOURCES),
+    # "Local 35B" is handled as the committed-draw mean below (HOLD_MEAN_SOURCES),
     # not a single-draw source.
     "DeepSeek V4.1-Flash": ("eval/results/public-holdout-deepseek.json", "agent"),
     "GPT-6-Luna": ("eval/results/public-holdout-gpt6luna.json", "agent"),
 }
 
-# Local 35B holdout column: the five recorded draws (r3-r7); the README cell is
+# Local 35B holdout column: the eight recorded draws (r3-r10); the README cell is
 # their mean. The two pre-recording-discipline draws (ornith, ornith-final) are
 # historical context only and are excluded.
 HOLD_MEAN_SOURCES = [
@@ -131,6 +132,9 @@ HOLD_MEAN_SOURCES = [
     ("eval/results/public-holdout-ornith-r5.json", "agent"),
     ("eval/results/public-holdout-ornith-r6.json", "agent"),
     ("eval/results/public-holdout-ornith-r7.json", "agent"),
+    ("eval/results/public-holdout-ornith-r8.json", "agent"),
+    ("eval/results/public-holdout-ornith-r9.json", "agent"),
+    ("eval/results/public-holdout-ornith-r10.json", "agent"),
 ]
 
 # Rules-only and holdout result files that must agree on the rules side.
@@ -509,9 +513,9 @@ def section_readme(h: str) -> tuple[list[str], list[str]]:
                         excluded.append(label)
                         break
                     if verdict is None:
-                        notes.append(f"{name} | {label} | {col}: {cell} == five-draw mean of {len(mean_sides)} committed draws")
+                        notes.append(f"{name} | {label} | {col}: {cell} == {len(mean_sides)}-draw mean of the committed draws")
                     else:
-                        problems.append(f"{name} | {label} | {col}: cell {cell!r} -> {verdict} (five-draw mean of HOLD_MEAN_SOURCES)")
+                        problems.append(f"{name} | {label} | {col}: cell {cell!r} -> {verdict} (mean of HOLD_MEAN_SOURCES)")
                     continue
                 payload, side_key = loaded[col]
                 side = payload.get(side_key)
@@ -686,7 +690,7 @@ def section_readme_consistency(h: str) -> tuple[list[str], list[str]]:
         else:
             notes.append(f"synthetic {what} {want} == agent.json and in README")
 
-    # (b) + (c) public-holdout five-draw accuracy and latency means.
+    # (b) + (c) public-holdout eight-draw accuracy and latency means.
     sides = []
     for path, side_key in HOLD_MEAN_SOURCES:
         side = load(os.path.join(h, path)).get(side_key)
@@ -702,25 +706,25 @@ def section_readme_consistency(h: str) -> tuple[list[str], list[str]]:
         pct = round(100 * correct / cases, 1)
         want_cell = f"{per_draw}/14 ({pct}%)"
         if want_cell not in readme:
-            problems.append(f"README missing recomputed five-draw mean cell {want_cell} "
-                            f"({correct}/{cases} over the five recorded ornith draws, r3-r7)")
+            problems.append(f"README missing recomputed eight-draw mean cell {want_cell} "
+                            f"({correct}/{cases} over the eight recorded ornith draws, r3-r10)")
         else:
-            notes.append(f"five-draw accuracy {want_cell} == {correct}/{cases} over the five "
-                         "recorded ornith draws (r3-r7); in README")
+            notes.append(f"eight-draw accuracy {want_cell} == {correct}/{cases} over the eight "
+                         "recorded ornith draws (r3-r10); in README")
         p50s = [s.get("latency_p50_ms") for s in sides]
         if any(x is None for x in p50s):
-            problems.append("missing agent.latency_p50_ms in one of the five ornith JSONs")
+            problems.append("missing agent.latency_p50_ms in one of the eight ornith JSONs")
         else:
             mean_s = round(sum(p50s) / len(p50s) / 1000.0, 1)
             if "Latency p50" in readme:
                 problems.append("README still carries a 'Latency p50' row (latency must not be "
                                 "a headline-table row; it lives in docs/eval-methodology.md)")
             if f"{mean_s} s" not in method:
-                problems.append(f"docs/eval-methodology.md missing the recomputed five-draw "
-                                f"latency p50 mean {mean_s} s (mean of the five committed "
+                problems.append(f"docs/eval-methodology.md missing the recomputed eight-draw "
+                                f"latency p50 mean {mean_s} s (mean of the eight committed "
                                 "agent.latency_p50_ms values)")
             else:
-                notes.append(f"five-draw latency p50 mean {mean_s} s == mean of the five committed "
+                notes.append(f"eight-draw latency p50 mean {mean_s} s == mean of the eight committed "
                              "agent.latency_p50_ms values; in docs/eval-methodology.md")
 
     # (d) real-vendor holdout: strict case-pass and benign false positives.

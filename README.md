@@ -55,15 +55,17 @@ Source split: `holdout` of `eval/datasets/public.json` (CIC-IDS2017 and NF-BoT-I
 
 | Metric | Rules | Local 35B | DeepSeek V4.1-Flash | GPT-6-Luna |
 |---|---|---|---|---|
-| Accuracy | 9/14 (64.3%) | 8.6/14 (61.4%)† | 8/14 (57.1%) | 8/14 (57.1%) |
-| False positives | 5/5 | 3.4/5† | 3/5 | 2/5 |
-| Missed detections | 0/9 | 1.8/9† | 3/9 | 3/9 |
-| Mean tokens per alert | 0 | 29,104† | 37,299 | 16,158 |
+| Accuracy | 9/14 (64.3%) | 8.4/14 (59.8%)† | 8/14 (57.1%) | 8/14 (57.1%) |
+| False positives | 5/5 | 3.6/5† | 3/5 | 2/5 |
+| Missed detections | 0/9 | 1.9/9† | 3/9 | 3/9 |
+| Mean tokens per alert | 0 | 30,325† | 37,299 | 16,158 |
 | Cost per 1,000 alerts | $0 | $0 | $2.51 | $2.31 |
 
-† The Local 35B column is the five-draw mean of the committed result artifacts `eval/results/public-holdout-ornith-r3.json` (8/14), `public-holdout-ornith-r4.json` (9/14), `public-holdout-ornith-r5.json` (8/14), `public-holdout-ornith-r6.json` (9/14) and `public-holdout-ornith-r7.json` (9/14). Latency rows are excluded: wall-clock figures (Rules `43.4 ms` p50, Local 35B `122.7 s` five-draw mean p50, DeepSeek `33.1 s`, GPT-6-Luna `10.0 s`) are hardware-dependent and live in [docs/eval-methodology.md](docs/eval-methodology.md).
+† The Local 35B column is the eight-draw mean of the committed result artifacts `eval/results/public-holdout-ornith-r3.json` (8/14), `public-holdout-ornith-r4.json` (9/14), `public-holdout-ornith-r5.json` (8/14), `public-holdout-ornith-r6.json` (9/14), `public-holdout-ornith-r7.json` (9/14), `public-holdout-ornith-r8.json` (8/14), `public-holdout-ornith-r9.json` (8/14) and `public-holdout-ornith-r10.json` (8/14). The `r8`-`r10` draws are three same-outcome draws (deterministic trajectory at temp `0.1`/seed `7` on the current serving stack; distinct recording bytes), all missing `CIC-192-168-10-9`, which `r6`/`r7` caught, at healthy latency (~`31 s` p50 vs `213`–`271 s` the prior night). Latency rows are excluded: wall-clock figures (Rules `43.4 ms` p50, Local 35B `88.5 s` eight-draw mean p50, DeepSeek `33.1 s`, GPT-6-Luna `10.0 s`) are hardware-dependent and live in [docs/eval-methodology.md](docs/eval-methodology.md).
 
-**Honest read and replay backing:** The headline Local 35B figure is the five-draw mean (`8.6/14`), not the best draw, and it trails the deterministic rules baseline at `9/14` — the local model averages `0.4` cases below rules on this tier, and the hosted models at `8/14` trail further. At temperature `0.1`, run-to-run noise is real: against rules at `9/14`, the five recorded draws (`8, 9, 8, 9, 9`) land two below (`8/14` twice), three at (`9/14` three times), and none above. All five recorded draws (`ornith-r3` through `ornith-r7`) have committed recordings that replay offline with zero mismatches; the two earlier draws (`ornith`, `ornith-final`) predate the recording discipline and are result-JSON-backed only — `ornith-final`'s `11/14` (`78.6%`) remains the best-ever draw on record, kept as historical context and excluded from the headline. Rules fire on every benign case (`5/5`), and the two hosted models cost `$2.31` to `$2.51` per 1,000 alerts for no accuracy gain over the local model. Multi-draw variance and debugging postmortems are in [docs/eval-methodology.md](docs/eval-methodology.md).
+**Effective sample size:** The eight draws collapse to `6 distinct trajectories` — `r8`, `r9` and `r10` are decision-identical and token-identical (`32,359.9` tok/alert each) under fixed temp `0.1`/seed `7` — so the eight-draw mean `8.4/14 (59.8%; 67/112)` triple-weights one trajectory. The trajectory-weighted view over the `6` unique trajectories (`r3` `8`, `r4` `9`, `r5` `8`, `r6` `9`, `r7` `9`, and the `r8`-`r10` trajectory `8`) averages `51/6` = `8.5/14`; it is context only, and the committed headline remains the eight-draw mean. The `CIC-192-168-10-9` miss behind the `r8`-`r10` trajectory has an error analysis in [docs/eval-methodology.md](docs/eval-methodology.md).
+
+**Honest read and replay backing:** The headline Local 35B figure is the eight-draw mean (`8.4/14`), not the best draw, and it trails the deterministic rules baseline at `9/14` — the local model averages `0.6` cases below rules on this tier, and the hosted models at `8/14` trail further. At temperature `0.1`, run-to-run noise is real: against rules at `9/14`, the eight recorded draws (`8, 9, 8, 9, 9, 8, 8, 8`) land five below (`8/14` five times), three at (`9/14` three times), and none above; the latest three draws (`r8`-`r10`) are same-outcome (see the footnote above). All eight recorded draws (`ornith-r3` through `ornith-r10`) have committed recordings that replay offline with zero mismatches; the two earlier draws (`ornith`, `ornith-final`) predate the recording discipline and are result-JSON-backed only — `ornith-final`'s `11/14` (`78.6%`) remains the best-ever draw on record, kept as historical context and excluded from the headline. Rules fire on every benign case (`5/5`), and the two hosted models cost `$2.31` to `$2.51` per 1,000 alerts for no accuracy gain over the local model. Multi-draw variance and debugging postmortems are in [docs/eval-methodology.md](docs/eval-methodology.md).
 
 ### Tier 3: real-vendor holdout (37 cases)
 
@@ -98,7 +100,7 @@ python -m eval.run_evals --mode replay --label replay-check
 
 Each `run_evals` call writes `eval/results/<label>.json` and `.txt` (always pass `--label`, or the output is named after the recorded model). Replay reproduces the `28/31` decisions and `14,763.2` mean tokens per alert of `eval/results/agent.txt`; replay latency is not a live measurement.
 
-Run the offline test suite (87 tests):
+Run the offline test suite (113 tests):
 
 ```bash
 python -m pytest
@@ -116,7 +118,7 @@ Run the adversarial self-check (re-replays committed runs and re-checks README-t
 python scripts/adversarial_check.py --harness-root .
 ```
 
-Replay the 5 committed, offline-replayable local holdout draws (r3-r7) against the 14 committed case databases (`data/public/cases/`), reproducing recorded decisions and token counts exactly (latency fields excluded):
+Replay the 8 committed, offline-replayable local holdout draws (r3-r10) against the 14 committed case databases (`data/public/cases/`), reproducing recorded decisions and token counts exactly (latency fields excluded):
 
 ```bash
 LLM_MODE=replay REPLAY_PATH=eval/recordings/public-ornith-r3-holdout.jsonl \
@@ -127,6 +129,9 @@ LLM_MODE=replay REPLAY_PATH=eval/recordings/public-ornith-r3-holdout.jsonl \
 # repeat with REPLAY_PATH=eval/recordings/public-ornith-r5-holdout.jsonl --label ci-replay-ornith-r5
 # repeat with REPLAY_PATH=eval/recordings/public-ornith-r6-holdout.jsonl --label ci-replay-ornith-r6
 # repeat with REPLAY_PATH=eval/recordings/public-ornith-r7-holdout.jsonl --label ci-replay-ornith-r7
+# repeat with REPLAY_PATH=eval/recordings/public-ornith-r8-holdout.jsonl --label ci-replay-ornith-r8
+# repeat with REPLAY_PATH=eval/recordings/public-ornith-r9-holdout.jsonl --label ci-replay-ornith-r9
+# repeat with REPLAY_PATH=eval/recordings/public-ornith-r10-holdout.jsonl --label ci-replay-ornith-r10
 ```
 
 DeepSeek and GPT-6-Luna holdout recordings replay the same way; rebuilding public case databases from gitignored source archives is optional (see `eval/datasets/README.md`). The hosted-model cost figures come from replay pricing flags: DeepSeek adds `--price-in 0.05 --price-out 0.199` and GPT-6-Luna `--price-in 0.10 --price-out 0.50`.
@@ -212,10 +217,10 @@ TRIAGE_DB_PATH=data/processed/triage.db python -m agent.core <host-or-ip> --mode
 - `eval/load_cicids.py`, `eval/load_botiot.py`, `eval/merge_datasets.py`: Public-dataset loaders and merge.
 - `eval/corpus/scenarios.json`: Synthetic vendor-shaped events per case.
 - `eval/recordings/`: 23 committed recordings: the 132-exchange synthetic run (`agent.jsonl`), public dev/holdout runs (deepseek, gpt6luna, ornith draws), the real-vendor run, and the r1-r3 real-vendor holdout draws with `-judge` sidecars and `.reqlog` request logs.
-- `eval/results/`: 23 result JSONs plus 23 `.txt` summaries across all three tiers (`agent`, `rules-baseline`, `public-rules-*`, `public-dev-*`, `public-holdout-*`, `real-vendor-run`, `real-vendor-holdout-draw0`, `real-vendor-holdout-ij-r{1,2,3}` with `-replay` twins and `-report`), plus `corroboration-manifest.json`.
+- `eval/results/`: 23 result JSONs plus 32 `.txt` summaries across all three tiers (`agent`, `rules-baseline`, `public-rules-*`, `public-dev-*`, `public-holdout-*` including the r8-r10 draws, `real-vendor-run`, `real-vendor-holdout-draw0`, `real-vendor-holdout-ij-r{1,2,3}` with `-replay` twins and `-report`), the three public-holdout judge-sidecar JSONs (`public-holdout-ornith-r{8,9,10}.judge.json`), and `corroboration-manifest.json`.
 - `eval/results/corroboration-manifest.json`: Claim-to-artifact index mapping 19 headline claims to committed evidence files at HEAD `a8c267e`.
 - `docs/eval-methodology.md`: Evaluation pass history, multi-draw variance, debugging postmortems, and non-reproducible wall-clock timing.
-- `tests/`: 89 pytest tests (offline; no network, model, or API key — the agent's real turn loop is exercised against an in-process mock OpenAI-compatible server bound to localhost).
+- `tests/`: 113 pytest tests (offline; no network, model, or API key — the agent's real turn loop is exercised against an in-process mock OpenAI-compatible server bound to localhost).
 - `Dockerfile`, `docker-entrypoint.py`: Container build, pre-flight check. (A previous `docker-compose.yml` wrapper was removed: it overrode `OLLAMA_BASE_URL` with a hardcoded `host.docker.internal:11434` that matched no deployed endpoint, and no gate verified it — runtime config is passed via `-e` flags on `docker run` instead.)
 - `pyproject.toml`, `requirements.txt`, `requirements-lock.txt`, `requirements-dev.txt`: Project metadata, runtime pins, frozen lockfile, dev extras.
 - `.env.example`: All settings with placeholder values.
