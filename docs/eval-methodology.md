@@ -2,6 +2,8 @@
 
 This document holds the audit detail excluded from the README's headline summary: hardware-dependent wall-clock timing, multi-draw variance, debugging postmortems, and evaluation pass history. Wall-clock timing is **hardware-dependent and non-reproducible**—every latency figure below was measured on the machine serving the live model and cannot be reproduced by offline replay (no model, GPU, or network). All figures are quoted from committed artifacts in `eval/results/` and `eval/recordings/` (indexed across 19 claims in `eval/results/corroboration-manifest.json` at HEAD `a8c267e`), except where an explicit recomputation is noted.
 
+A per-case rules-vs-agent error matrix and the hybrid-routing frontier over the six distinct public-holdout trajectories are derived offline from the same committed result JSONs in [docs/complementarity.md](complementarity.md).
+
 ## Wall-clock timing (hardware-dependent, non-reproducible)
 
 ### Synthetic golden set (31 cases)

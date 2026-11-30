@@ -80,6 +80,10 @@ Scope: `37` cases (`17` attack, `20` benign, `29` families) from anonymized real
 
 **Honest read:** The agent beats rules on raw decision accuracy (`62.16%` vs. `48.65%`), but strict case-pass collapses to `5.41%` (`2/37`), benign false positives more than triple (`10/20` vs. `3/20`), and macro family accuracy drops to `5.17%` vs. `31.03%`—the agent wins easy majority families and fails rare ones. Every figure here is re-derived offline in under `90 s` by `python scripts/verify_holdout_metrics.py`; corpus and protocol history (pass 8, stage 4b, consult-2b, draw-0 checks) are in [docs/eval-methodology.md](docs/eval-methodology.md).
 
+## Evaluation methodology contribution
+
+The evaluation discipline behind the tables above is itself part of the deliverable: every committed holdout result has a full message-payload recording in `eval/recordings/` that replays offline and reproduces the recorded decisions and token counts exactly (wall-clock latency excluded as hardware-dependent); local-model draws run at fixed seed and temperature, and where serving-stack drift made repeated draws decision-identical, the collapse of raw draws into distinct decision trajectories is disclosed in the footnote rather than averaged away; absence assertions on the real-vendor holdout are graded by an independent judge model via `--require-judge-sidecar`, with missing or unparseable verdicts grading fail-closed as not met; and the multi-draw headline is re-based honestly on both the raw-draw mean and the distinct-trajectory mean. See [docs/eval-methodology.md](docs/eval-methodology.md) for the pass history and timing, and [docs/complementarity.md](docs/complementarity.md) for the per-case rules-vs-agent error matrix and the hybrid-routing frontier derived offline from the same committed artifacts.
+
 ## Quickstart (offline)
 
 Requirements: Python 3.11+ and Docker (optional). No model, GPU, API key, or network access is needed.
@@ -220,6 +224,7 @@ TRIAGE_DB_PATH=data/processed/triage.db python -m agent.core <host-or-ip> --mode
 - `eval/results/`: 23 result JSONs plus 32 `.txt` summaries across all three tiers (`agent`, `rules-baseline`, `public-rules-*`, `public-dev-*`, `public-holdout-*` including the r8-r10 draws, `real-vendor-run`, `real-vendor-holdout-draw0`, `real-vendor-holdout-ij-r{1,2,3}` with `-replay` twins and `-report`), the three public-holdout judge-sidecar JSONs (`public-holdout-ornith-r{8,9,10}.judge.json`), and `corroboration-manifest.json`.
 - `eval/results/corroboration-manifest.json`: Claim-to-artifact index mapping 19 headline claims to committed evidence files at HEAD `a8c267e`.
 - `docs/eval-methodology.md`: Evaluation pass history, multi-draw variance, debugging postmortems, and non-reproducible wall-clock timing.
+- `docs/complementarity.md`: Per-case rules-vs-agent error matrix over the six distinct holdout trajectories, the oracle hybrid-routing frontier (post-hoc decomposition, not a runtime implementation), and the rationale for committing the 14 holdout `triage.db` files.
 - `tests/`: 113 pytest tests (offline; no network, model, or API key — the agent's real turn loop is exercised against an in-process mock OpenAI-compatible server bound to localhost).
 - `Dockerfile`, `docker-entrypoint.py`: Container build, pre-flight check. (A previous `docker-compose.yml` wrapper was removed: it overrode `OLLAMA_BASE_URL` with a hardcoded `host.docker.internal:11434` that matched no deployed endpoint, and no gate verified it — runtime config is passed via `-e` flags on `docker run` instead.)
 - `pyproject.toml`, `requirements.txt`, `requirements-lock.txt`, `requirements-dev.txt`: Project metadata, runtime pins, frozen lockfile, dev extras.
