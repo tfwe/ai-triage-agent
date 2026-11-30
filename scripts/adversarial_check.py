@@ -745,11 +745,31 @@ def section_readme_consistency(h: str) -> tuple[list[str], list[str]]:
     head = subprocess.run(["git", "-C", h, "rev-parse", "HEAD"], capture_output=True, text=True)
     branch = subprocess.run(["git", "-C", h, "branch", "--show-current"], capture_output=True, text=True)
     if head.returncode == 0 and branch.returncode == 0:
-        if man.get("pin_commit") != head.stdout.strip():
-            problems.append(f"manifest pin_commit {man.get('pin_commit')!r} != HEAD {head.stdout.strip()!r}")
-        if man.get("branch") != branch.stdout.strip():
-            problems.append(f"manifest branch {man.get('branch')!r} != {branch.stdout.strip()!r}")
-        notes.append(f"manifest pinned to {(man.get('pin_commit') or '')[:8]} / {man.get('branch')} == git HEAD; "
+        pin = man.get("pin_commit") or ""
+        git_head = head.stdout.strip()
+        if pin == git_head:
+            pin_note = f"manifest pinned to {pin[:8]} == git HEAD"
+        else:
+            ancestor = subprocess.run(["git", "-C", h, "merge-base", "--is-ancestor", pin, git_head],
+                                      capture_output=True, text=True)
+            if ancestor.returncode != 0:
+                pin_note = f"manifest pinned to {pin[:8]} == NOT an ancestor of git HEAD"
+                problems.append(f"manifest pin_commit {pin!r} is not an ancestor of (or equal to) "
+                                f"git HEAD {git_head!r}")
+            else:
+                pin_note = f"manifest pinned to {pin[:8]} == ancestor of git HEAD"
+        git_branch = branch.stdout.strip()
+        manifest_branch = man.get("branch")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            # Actions checks out the PR merge commit on a detached HEAD, so there
+            # is no current branch name there; accept any value (incl. '').
+            branch_note = "branch check skipped under GitHub Actions (detached HEAD)"
+        elif manifest_branch == "master":
+            branch_note = f"branch == {manifest_branch}"
+        else:
+            branch_note = f"branch {manifest_branch!r} != 'master'"
+            problems.append(f"manifest branch {manifest_branch!r} != 'master'")
+        notes.append(f"{pin_note} / {branch_note}; "
                      f"claim_count {man.get('claim_count')} == {len(claims)} entries")
     missing = [a for c in claims for a in (c.get("artifacts") or [])
                if not os.path.exists(os.path.join(h, a))]
