@@ -1,8 +1,10 @@
-import os
 import json
+import os
 import xml.etree.ElementTree as ET
 from collections import defaultdict
+
 from pydantic import ValidationError
+
 try:  # imported as a package module
     from .schemas import WinEvent
 except ImportError:  # executed as a plain script
@@ -89,7 +91,7 @@ def parse_all_windows_logs(base_dir: str, output_dir: str):
                     try:
                         validated_log = WinEvent(**raw_log)
                         host_timelines[validated_log.hostname].append(validated_log.model_dump(mode='json'))
-                    except ValidationError as e:
+                    except ValidationError:
                         # Handle validation errors silently or write to quarantine
                         continue
 

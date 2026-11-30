@@ -1,16 +1,32 @@
-import os
 import json
-from pydantic import ValidationError
+import os
 from collections import defaultdict
+
+from pydantic import ValidationError
+
 try:  # imported as a package module
     from .schemas import (
-        ZeekConnection, ZeekDNS, ZeekHTTP, ZeekSSL, ZeekFiles,
-        ZeekDHCP, ZeekX509, ZeekPE, ZeekOCSP
+        ZeekConnection,
+        ZeekDHCP,
+        ZeekDNS,
+        ZeekFiles,
+        ZeekHTTP,
+        ZeekOCSP,
+        ZeekPE,
+        ZeekSSL,
+        ZeekX509,
     )
 except ImportError:  # executed as a plain script
     from schemas import (
-        ZeekConnection, ZeekDNS, ZeekHTTP, ZeekSSL, ZeekFiles,
-        ZeekDHCP, ZeekX509, ZeekPE, ZeekOCSP
+        ZeekConnection,
+        ZeekDHCP,
+        ZeekDNS,
+        ZeekFiles,
+        ZeekHTTP,
+        ZeekOCSP,
+        ZeekPE,
+        ZeekSSL,
+        ZeekX509,
     )
 
 # Map filenames to their respective schemas

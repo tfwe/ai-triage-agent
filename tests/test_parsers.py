@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from conftest import write
+
 from parsers.asa_parser import parse_asa_logs
 from parsers.ecar_parser import parse_all_ecar_logs
 from parsers.ids_parser import parse_ids_logs

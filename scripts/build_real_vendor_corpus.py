@@ -378,7 +378,9 @@ class Anonymizer:
                 tail = mm.group(0) if mm else ""
                 if text[m.end() + len(tail):].startswith('":'):
                     continue  # key position, not data
-                out.append(text[pos:m.start()]); out.append(sub_dom(m)); pos = m.end()
+                out.append(text[pos:m.start()])
+                out.append(sub_dom(m))
+                pos = m.end()
             out.append(text[pos:])
             return "".join(out)
 

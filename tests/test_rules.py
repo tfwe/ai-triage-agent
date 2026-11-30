@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import json
 
-from agent.rules import _is_external, classify
 from conftest import alert_row, endpoint_row, make_db, session_row
+
+from agent.rules import _is_external, classify
 
 
 def test_external_scanner_is_blocked(db_path):

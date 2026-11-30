@@ -24,11 +24,12 @@ import time
 from datetime import datetime, timezone
 
 import database
-from agent.client import ClientError, LLMClient, build_client, OpenAIClient
+from agent.client import ClientError, LLMClient, OpenAIClient, build_client
 from agent.core import run_triage_agent
 from agent.rules import classify
 from config import settings
-from eval.corpus_build import CASES_ROOT, build as build_corpus
+from eval.corpus_build import CASES_ROOT
+from eval.corpus_build import build as build_corpus
 
 GOLDEN_PATH = "eval/golden_dataset.json"
 SCENARIOS_PATH = "eval/corpus/scenarios.json"
@@ -237,8 +238,8 @@ def build_judge_client(mode: str = "live") -> LLMClient | None:
         api_key = settings.judge_api_key or "ollama"
         draw_model = settings.ollama_model
     else:
-        base_url = settings.judge_base_url or settings.openai_base_url
-        api_key = settings.judge_api_key or settings.openai_api_key
+        base_url = settings.judge_base_url or settings.openai_base_url  # type: ignore[assignment]
+        api_key = settings.judge_api_key or settings.openai_api_key  # type: ignore[assignment]
         draw_model = settings.openai_model
     if settings.judge_model == draw_model:
         raise ClientError(
@@ -430,7 +431,7 @@ def summarise_v2(rows: list[dict], dataset: list[dict]) -> dict:
         per_type[a_type] = {
             "graded": len(graded),
             "met": met,
-            "recall": round(met / len(graded), 3) if graded else None,
+            "recall": round(met / len(graded), 3) if graded else None,  # type: ignore[dict-item]
         }
     family_acc: dict[str, float] = {}
     subclass_of = {c["id"]: c["subclass"] for c in dataset}

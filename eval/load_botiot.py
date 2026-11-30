@@ -81,7 +81,7 @@ def _iter_rows(src_dir: str):
     for path in paths:
         with open(path, newline="", encoding="utf-8", errors="replace") as handle:
             reader = csv.DictReader(handle)
-            reader.fieldnames = [field.strip() for field in reader.fieldnames]
+            reader.fieldnames = [field.strip() for field in reader.fieldnames]  # type: ignore[union-attr]
             missing = set(COLUMNS.values()) - set(reader.fieldnames)
             if missing:
                 raise ValueError(f"{path}: missing columns {sorted(missing)}")

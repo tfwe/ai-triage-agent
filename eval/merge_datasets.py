@@ -23,7 +23,7 @@ def main(argv=None) -> int:
 
     cases: list[dict] = []
     seen = set()
-    sources = Counter()
+    sources: Counter[str] = Counter()
     for path in args.inputs:
         with open(path, encoding="utf-8") as handle:
             chunk = json.load(handle)

@@ -1,7 +1,9 @@
-import os
 import json
-from pydantic import ValidationError
+import os
 from collections import defaultdict
+
+from pydantic import ValidationError
+
 try:  # imported as a package module
     from .schemas import EcarEvent
 except ImportError:  # executed as a plain script

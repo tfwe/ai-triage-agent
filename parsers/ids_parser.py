@@ -1,8 +1,10 @@
+import json
 import os
 import re
-import json
 from collections import defaultdict
+
 from pydantic import ValidationError
+
 try:  # imported as a package module
     from .schemas import IdsEvent
 except ImportError:  # executed as a plain script
