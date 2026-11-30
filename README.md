@@ -480,7 +480,7 @@ earlier draws came from the client and server handling of looping turns,
 not from the decisions the model made on the other cases. The holdout
 contains victim-mislabelled cases (see `eval/datasets/README.md`), so
 "level with rules, one case either way" still describes the local model
-across five draws at 8/14, 11/14, 8/14, 9/14 and 8/14 against rules at
+across five draws at 9/14, 11/14, 8/14, 9/14 and 8/14 against rules at
 9/14.
 
 The shape of the result is what matters: on bare flows every approach lands in a narrow band, two hosted models cost $2.31 to $2.51 per 1,000 alerts for no accuracy gain over a model running locally for nothing, and the rule baseline fires on every benign case in the holdout. Evidence recall is 100% for all three models, so the failure is not that they did not look; the flow evidence under-determines the label. The synthetic set, where each case carries alerts, endpoint events and firewall records, is the setting where the agent reaches 90.3%.
