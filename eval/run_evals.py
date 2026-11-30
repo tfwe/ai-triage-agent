@@ -34,6 +34,7 @@ from config import settings
 # --cases-dir data/cases to score the synthetic golden set.
 from eval.corpus_build import CASES_ROOT as CORPUS_CASES_ROOT
 from eval.corpus_build import build as build_corpus
+from eval.judge_sidecar import require_judge_sidecar, write_judge_sidecar
 
 GOLDEN_PATH = "eval/golden_dataset.json"
 SCENARIOS_PATH = "eval/corpus/scenarios.json"
@@ -907,7 +908,31 @@ def write_v2_result(args, dataset, client, model, label) -> int:
             f"macro_family={summary['macro_family_accuracy']}\n"
         )
     print(f"wrote {json_path} and {text_path}")
+    finalize_judge_sidecar(args, json_path, outcome["rows"], label)
     return 0
+
+
+def finalize_judge_sidecar(args, json_path: str, rows: list[dict], label: str) -> None:
+    """Sidecar writer + fail-closed judged gate for a completed record/live
+    draw. record/live writes <result>.judge.json next to the result file
+    (on the public tier with judge_configured=false and empty verdicts, a
+    valid, complete sidecar for its tier). When judging is required
+    (--require-judge-sidecar) the sidecar is then validated: missing,
+    schema-invalid, hash-mismatched or incomplete/errored verdicts abort the
+    run with a non-zero exit instead of publishing an unjudged score."""
+    if args.mode in ("record", "live"):
+        path = write_judge_sidecar(
+            json_path,
+            draw_id=label,
+            mode=args.mode,
+            rows=rows,
+            recording_path=settings.record_path if args.mode == "record" else None,
+        )
+        print(f"wrote {path}")
+    if args.require_judge_sidecar and args.mode in ("record", "live"):
+        # Replay's judged gate fired before scoring (see main()); here the
+        # fresh sidecar is validated after the draw.
+        require_judge_sidecar(json_path)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -928,6 +953,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="USD per 1M input tokens, for the cost column")
     parser.add_argument("--price-out", type=float, default=0.0,
                         help="USD per 1M output tokens, for the cost column")
+    parser.add_argument("--require-judge-sidecar", action="store_true",
+                        help="judged mode: refuse to score (non-zero exit) unless a valid, "
+                             "complete judge sidecar covers the result; judged-off runs are "
+                             "unaffected")
     args = parser.parse_args(argv)
 
     digest_paths = [args.dataset]
@@ -953,9 +982,15 @@ def main(argv: list[str] | None = None) -> int:
     print(f"[eval] mode={args.mode} model={model} cases={len(dataset)} "
           f"split={args.split or 'all'} dataset={dataset_digest(digest_paths)}")
 
+    label = args.label or (model.replace("/", "-").replace(":", "-")
+                           if client else "rules-only")
+    if args.require_judge_sidecar and args.mode == "replay":
+        # Judged replay verification: the sidecar of the result file this run
+        # is about to (re)write must already validate against it -- before any
+        # scoring happens, never falling back to an unjudged score.
+        require_judge_sidecar(os.path.join(RESULTS_DIR, f"{label}.json"))
+
     if is_v2_dataset(dataset):
-        label = args.label or (model.replace("/", "-").replace(":", "-")
-                               if client else "rules-only")
         return write_v2_result(args, dataset, client, model, label)
 
     outcome = run_suite(
@@ -972,7 +1007,6 @@ def main(argv: list[str] | None = None) -> int:
     )
     print("\n" + table + "\n")
 
-    label = args.label or (model.replace("/", "-").replace(":", "-") if client else "rules-only")
     os.makedirs(RESULTS_DIR, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     payload = {
@@ -1006,6 +1040,11 @@ def main(argv: list[str] | None = None) -> int:
         handle.write(f"mode={args.mode} model={model} cases={len(dataset)} "
                      f"split={args.split or 'all'} dataset={dataset_digest(digest_paths)} at {stamp}\n\n{table}\n")
     print(f"wrote {json_path} and {text_path}")
+    finalize_judge_sidecar(
+        args, json_path,
+        outcome["agent"]["rows"] if outcome["agent"] else outcome["rules"]["rows"],
+        label,
+    )
     return 0
 
 
