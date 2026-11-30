@@ -138,7 +138,7 @@ TRIAGE_DB_PATH=data/cases/CASE-031-BENIGN-PASSWORD-TYPO/triage.db \
   python -m agent.core WS-KORAM-01 --mode replay
 ```
 
-Docker (builds the corpus at build time and replays the recorded eval offline by default; `docker-compose.yml` loads `.env`, points `OLLAMA_BASE_URL` at `host.docker.internal`, and mounts `data/processed`):
+Docker (builds the corpus at build time and replays the recorded eval offline by default):
 
 ```bash
 docker build -t ai-triage-agent .
@@ -216,7 +216,7 @@ TRIAGE_DB_PATH=data/processed/triage.db python -m agent.core <host-or-ip> --mode
 - `eval/results/corroboration-manifest.json`: Claim-to-artifact index mapping 19 headline claims to committed evidence files at HEAD `a8c267e`.
 - `docs/eval-methodology.md`: Evaluation pass history, multi-draw variance, debugging postmortems, and non-reproducible wall-clock timing.
 - `tests/`: 87 pytest tests (offline; no network, model, or API key).
-- `Dockerfile`, `docker-compose.yml`, `docker-entrypoint.py`: Container build, compose setup, pre-flight check.
+- `Dockerfile`, `docker-entrypoint.py`: Container build, pre-flight check. (A previous `docker-compose.yml` wrapper was removed: it overrode `OLLAMA_BASE_URL` with a hardcoded `host.docker.internal:11434` that matched no deployed endpoint, and no gate verified it — runtime config is passed via `-e` flags on `docker run` instead.)
 - `pyproject.toml`, `requirements.txt`, `requirements-lock.txt`, `requirements-dev.txt`: Project metadata, runtime pins, frozen lockfile, dev extras.
 - `.env.example`: All settings with placeholder values.
 - `.github/workflows/ci.yml`: Lint, test (3.11/3.12 matrix), offline replay, verify-holdout, and docker-build jobs.
