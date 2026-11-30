@@ -1,0 +1,16 @@
+{
+  "schema": "judge-sidecar",
+  "schema_version": 1,
+  "draw_id": "public-holdout-ornith-r8",
+  "mode": "record",
+  "parent_result": "public-holdout-ornith-r8.json",
+  "parent_result_sha256": "c61ad2e182e04d0fe08ed39767f1bcc2558c980d93e7b275f4d99f1b5c984382",
+  "recording_path": "eval/recordings/public-ornith-r8-holdout.jsonl",
+  "recording_sha256": "fa30b1b266fd56cfd59a11fdbbd27635b01cb9a01fc4cd5973ef6a33c2d5bf11",
+  "judge_model": null,
+  "judge_base_url": null,
+  "judge_api_key_set": false,
+  "judge_configured": false,
+  "recorded_at": "2026-11-30T21:56:55Z",
+  "verdicts": []
+}
