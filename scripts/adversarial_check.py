@@ -33,8 +33,8 @@ Six sections, one SECTION line each, exit 1 if any section FAILs:
                        docs/eval-methodology.md match: synthetic agent 28/31
                        and rules 31/31 (agent.json, cross-checked against
                        rules-baseline.json); the public-holdout five-draw
-                       accuracy mean (sum over the five committed ornith
-                       JSONs) and latency p50 mean (mean of the five
+                       accuracy mean (sum over the five recorded ornith draws,
+                       r3-r7) and latency p50 mean (mean of the five
                        agent.latency_p50_ms values, which belongs in the
                        methodology doc, not the README tables); the real-vendor
                        strict case-pass and benign false positives
@@ -122,13 +122,15 @@ HOLD_COLUMNS = {
     "GPT-6-Luna": ("eval/results/public-holdout-gpt6luna.json", "agent"),
 }
 
-# Local 35B holdout column: five committed draws; the README cell is their mean.
+# Local 35B holdout column: the five recorded draws (r3-r7); the README cell is
+# their mean. The two pre-recording-discipline draws (ornith, ornith-final) are
+# historical context only and are excluded.
 HOLD_MEAN_SOURCES = [
-    ("eval/results/public-holdout-ornith.json", "agent"),
-    ("eval/results/public-holdout-ornith-final.json", "agent"),
     ("eval/results/public-holdout-ornith-r3.json", "agent"),
     ("eval/results/public-holdout-ornith-r4.json", "agent"),
     ("eval/results/public-holdout-ornith-r5.json", "agent"),
+    ("eval/results/public-holdout-ornith-r6.json", "agent"),
+    ("eval/results/public-holdout-ornith-r7.json", "agent"),
 ]
 
 # Rules-only and holdout result files that must agree on the rules side.
@@ -371,6 +373,10 @@ def check_cell(label: str, cell: str, side: dict) -> str | None:
     lab = label.strip().lower()
     if lab.startswith("latency"):
         return "EXCLUDED"
+    # Branches reuse the generic `got`/`want` names for different cell shapes;
+    # declare them as `object` so each branch may hold its own type.
+    got: object
+    want: object
     if lab == "decision accuracy":
         want_f = [(side["correct"], side["cases"])]
         want_p = [round(100 * side["correct"] / side["cases"], 1)]
@@ -415,8 +421,8 @@ def check_cell(label: str, cell: str, side: dict) -> str | None:
         return None if got and int(cell) == side["errors"] else f"want {side['errors']} got {cell!r}"
     if lab == "cost per 1,000 alerts":
         m = re.search(r"\$([\d.]+)", cell)
-        want = side["cost_usd_per_1000_alerts"]
-        return None if m and abs(float(m.group(1)) - want) < 0.005 else f"want ${want} got {cell!r}"
+        want_c = side["cost_usd_per_1000_alerts"]
+        return None if m and abs(float(m.group(1)) - want_c) < 0.005 else f"want ${want_c} got {cell!r}"
     return "UNKNOWN ROW (README row not covered by this check)"
 
 
@@ -425,6 +431,10 @@ def check_mean_cell(label: str, cell: str, sides: list[dict]) -> str | None:
     lab = label.strip().lower()
     if lab.startswith("latency"):
         return "EXCLUDED"
+    # Branches reuse the generic `got`/`want` names for different cell shapes;
+    # declare them as `object` so each branch may hold its own type.
+    got: object
+    want: object
     n = len(sides)
     cell = cell.replace("†", "").strip()
     if lab == "accuracy":
@@ -453,9 +463,9 @@ def check_mean_cell(label: str, cell: str, sides: list[dict]) -> str | None:
         got = int(cell.replace(",", "")) if m else None
         return None if got == want else f"want {want} got {cell!r}"
     if lab == "cost per 1,000 alerts":
-        want = sum(s["cost_usd_per_1000_alerts"] for s in sides) / n
+        want_c = sum(s["cost_usd_per_1000_alerts"] for s in sides) / n
         m = re.search(r"\$([\d.]+)", cell)
-        return None if m and abs(float(m.group(1)) - want) < 0.005 else f"want ${want} got {cell!r}"
+        return None if m and abs(float(m.group(1)) - want_c) < 0.005 else f"want ${want_c} got {cell!r}"
     return "UNKNOWN ROW (mean check not covered for this row)"
 
 
@@ -693,10 +703,10 @@ def section_readme_consistency(h: str) -> tuple[list[str], list[str]]:
         want_cell = f"{per_draw}/14 ({pct}%)"
         if want_cell not in readme:
             problems.append(f"README missing recomputed five-draw mean cell {want_cell} "
-                            f"({correct}/{cases} over five committed ornith JSONs)")
+                            f"({correct}/{cases} over the five recorded ornith draws, r3-r7)")
         else:
             notes.append(f"five-draw accuracy {want_cell} == {correct}/{cases} over the five "
-                         "committed ornith JSONs; in README")
+                         "recorded ornith draws (r3-r7); in README")
         p50s = [s.get("latency_p50_ms") for s in sides]
         if any(x is None for x in p50s):
             problems.append("missing agent.latency_p50_ms in one of the five ornith JSONs")

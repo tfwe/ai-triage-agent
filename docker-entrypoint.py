@@ -58,7 +58,7 @@ def wait_for_ollama() -> None:
             f"  - Is 'ollama serve' actually running on the host?\n"
             f"  - Is it bound to 0.0.0.0, not just 127.0.0.1? Try starting it with:\n"
             f"      OLLAMA_HOST=0.0.0.0:11434 ollama serve\n"
-            f"  - Does docker-compose.yml have extra_hosts: host.docker.internal:host-gateway?"
+            f"  - Is the base URL reachable from inside the container (pass it with -e OLLAMA_BASE_URL=... on docker run)?"
         )
 
     names = {m.get("name", "") for m in tags.get("models", [])}
