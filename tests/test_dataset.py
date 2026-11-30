@@ -17,8 +17,13 @@ REQUIRED = {"id", "target_identifier", "expected_decision", "description", "expe
 
 @pytest.fixture(scope="module")
 def corpus():
+    # The synthetic golden corpus lives under corpus_build.CASES_ROOT
+    # (data/cases); eval.run_evals' default scoring root is now the
+    # committed public holdout corpus, so resolve against CASES_ROOT
+    # explicitly and rebuild there if a case database is missing.
     missing = [
-        case["id"] for case in load_dataset() if not os.path.exists(case_db(case["id"]))
+        case["id"] for case in load_dataset()
+        if not os.path.exists(case_db(case["id"], CASES_ROOT))
     ]
     if missing:
         build_corpus()

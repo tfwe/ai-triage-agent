@@ -28,12 +28,18 @@ from agent.client import ClientError, LLMClient, OpenAIClient, build_client
 from agent.core import run_triage_agent
 from agent.rules import classify
 from config import settings
-from eval.corpus_build import CASES_ROOT
+
+# The synthetic corpus root (eval/corpus_build.py) is where corpus builds land.
+# The default scoring root is the committed real-vendor holdout corpus; pass
+# --cases-dir data/cases to score the synthetic golden set.
+from eval.corpus_build import CASES_ROOT as CORPUS_CASES_ROOT
 from eval.corpus_build import build as build_corpus
+from eval.judge_sidecar import require_judge_sidecar, write_judge_sidecar
 
 GOLDEN_PATH = "eval/golden_dataset.json"
 SCENARIOS_PATH = "eval/corpus/scenarios.json"
 RESULTS_DIR = "eval/results"
+PUBLIC_CASES_ROOT = "data/public/cases"
 
 # An eval run stops a triage after this many model turns. A case needing more
 # is looping; the run is recorded as a crash rather than allowed to burn the
@@ -459,7 +465,7 @@ def summarise_v2(rows: list[dict], dataset: list[dict]) -> dict:
     }
 
 
-def case_db(case_id: str, cases_root: str = CASES_ROOT) -> str:
+def case_db(case_id: str, cases_root: str = PUBLIC_CASES_ROOT) -> str:
     return os.path.join(cases_root, case_id, "triage.db")
 
 
@@ -484,12 +490,48 @@ def percentile(values: list[float], fraction: float) -> float:
     return ordered[index]
 
 
-def ensure_corpus(cases_root: str = CASES_ROOT) -> None:
+def ensure_corpus(cases_root: str = PUBLIC_CASES_ROOT) -> None:
     dataset = load_dataset()
     missing = [case["id"] for case in dataset if not os.path.exists(case_db(case["id"], cases_root))]
+    if not missing:
+        return
+    if cases_root != CORPUS_CASES_ROOT:
+        # Never auto-build into a non-corpus root: corpus_build would render
+        # the synthetic golden cases on top of whichever directory it is
+        # pointed at (e.g. the committed public holdout corpus). The missing
+        # databases are caught by require_case_databases() instead.
+        return
+    print(f"[corpus] building {len(missing)} missing case database(s)...")
+    build_corpus()
+
+
+def require_case_databases(
+    dataset: list[dict],
+    db_override: str | None,
+    cases_root: str = PUBLIC_CASES_ROOT,
+) -> None:
+    """Fail fast when any selected case has no triage database.
+
+    agent.rules._rows() swallows FileNotFoundError and returns [], so a
+    missing triage.db (or a missing case directory) would otherwise score as
+    a silent IGNORE draw instead of an error. Refuse to score in that case.
+    """
+    if db_override:
+        # Every case is scored against the single combined database.
+        return
+    missing = [
+        case_db(case["id"], cases_root)
+        for case in dataset
+        if not os.path.exists(case_db(case["id"], cases_root))
+    ]
     if missing:
-        print(f"[corpus] building {len(missing)} missing case database(s)...")
-        build_corpus()
+        raise SystemExit(
+            f"missing triage database(s) for {len(missing)} of {len(dataset)} "
+            f"selected case(s) under {cases_root}: {missing[0]} "
+            f"(case directory or triage.db absent). "
+            f"Refusing to score: a missing database must never silently "
+            f"produce IGNORE draws."
+        )
 
 
 def evidence_recall(case: dict, tool_log: list[dict]) -> tuple[int, int]:
@@ -686,10 +728,11 @@ def run_suite(
     dataset: list[dict],
     db_override: str | None,
     max_turns: int = EVAL_MAX_TURNS,
-    cases_root: str = CASES_ROOT,
+    cases_root: str = PUBLIC_CASES_ROOT,
     price_in: float = 0.0,
     price_out: float = 0.0,
 ) -> dict:
+    require_case_databases(dataset, db_override, cases_root=cases_root)
     rules_rows: list[dict] = []
     agent_rows: list[dict] = []
 
@@ -865,7 +908,31 @@ def write_v2_result(args, dataset, client, model, label) -> int:
             f"macro_family={summary['macro_family_accuracy']}\n"
         )
     print(f"wrote {json_path} and {text_path}")
+    finalize_judge_sidecar(args, json_path, outcome["rows"], label)
     return 0
+
+
+def finalize_judge_sidecar(args, json_path: str, rows: list[dict], label: str) -> None:
+    """Sidecar writer + fail-closed judged gate for a completed record/live
+    draw. record/live writes <result>.judge.json next to the result file
+    (on the public tier with judge_configured=false and empty verdicts, a
+    valid, complete sidecar for its tier). When judging is required
+    (--require-judge-sidecar) the sidecar is then validated: missing,
+    schema-invalid, hash-mismatched or incomplete/errored verdicts abort the
+    run with a non-zero exit instead of publishing an unjudged score."""
+    if args.mode in ("record", "live"):
+        path = write_judge_sidecar(
+            json_path,
+            draw_id=label,
+            mode=args.mode,
+            rows=rows,
+            recording_path=settings.record_path if args.mode == "record" else None,
+        )
+        print(f"wrote {path}")
+    if args.require_judge_sidecar and args.mode in ("record", "live"):
+        # Replay's judged gate fired before scoring (see main()); here the
+        # fresh sidecar is validated after the draw.
+        require_judge_sidecar(json_path)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -878,13 +945,18 @@ def main(argv: list[str] | None = None) -> int:
                         help="max model turns per case before the run is recorded as a crash")
     parser.add_argument("--no-build", action="store_true", help="use existing case databases")
     parser.add_argument("--dataset", default=GOLDEN_PATH, help="case list to score")
-    parser.add_argument("--cases-dir", default=CASES_ROOT, help="directory holding <case>/triage.db")
+    parser.add_argument("--cases-dir", default=PUBLIC_CASES_ROOT,
+                        help="directory holding <case>/triage.db (default: the committed public holdout corpus)")
     parser.add_argument("--split", default=None, choices=["dev", "holdout"],
                         help="score only the cases marked with this split")
     parser.add_argument("--price-in", type=float, default=0.0,
                         help="USD per 1M input tokens, for the cost column")
     parser.add_argument("--price-out", type=float, default=0.0,
                         help="USD per 1M output tokens, for the cost column")
+    parser.add_argument("--require-judge-sidecar", action="store_true",
+                        help="judged mode: refuse to score (non-zero exit) unless a valid, "
+                             "complete judge sidecar covers the result; judged-off runs are "
+                             "unaffected")
     args = parser.parse_args(argv)
 
     digest_paths = [args.dataset]
@@ -910,9 +982,15 @@ def main(argv: list[str] | None = None) -> int:
     print(f"[eval] mode={args.mode} model={model} cases={len(dataset)} "
           f"split={args.split or 'all'} dataset={dataset_digest(digest_paths)}")
 
+    label = args.label or (model.replace("/", "-").replace(":", "-")
+                           if client else "rules-only")
+    if args.require_judge_sidecar and args.mode == "replay":
+        # Judged replay verification: the sidecar of the result file this run
+        # is about to (re)write must already validate against it -- before any
+        # scoring happens, never falling back to an unjudged score.
+        require_judge_sidecar(os.path.join(RESULTS_DIR, f"{label}.json"))
+
     if is_v2_dataset(dataset):
-        label = args.label or (model.replace("/", "-").replace(":", "-")
-                               if client else "rules-only")
         return write_v2_result(args, dataset, client, model, label)
 
     outcome = run_suite(
@@ -929,7 +1007,6 @@ def main(argv: list[str] | None = None) -> int:
     )
     print("\n" + table + "\n")
 
-    label = args.label or (model.replace("/", "-").replace(":", "-") if client else "rules-only")
     os.makedirs(RESULTS_DIR, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     payload = {
@@ -963,6 +1040,11 @@ def main(argv: list[str] | None = None) -> int:
         handle.write(f"mode={args.mode} model={model} cases={len(dataset)} "
                      f"split={args.split or 'all'} dataset={dataset_digest(digest_paths)} at {stamp}\n\n{table}\n")
     print(f"wrote {json_path} and {text_path}")
+    finalize_judge_sidecar(
+        args, json_path,
+        outcome["agent"]["rows"] if outcome["agent"] else outcome["rules"]["rows"],
+        label,
+    )
     return 0
 
 
