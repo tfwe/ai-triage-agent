@@ -70,7 +70,7 @@ The replay command reads the committed recording only; it needs no `.env` keys. 
 - `agent/`: the tool loop and `TriageAction` (`core.py`), model clients for live/record/replay (`client.py`), tools (`tools.py`), and the deterministic baseline (`rules.py`).
 - `eval/`: `run_evals.py` (scores rules and agent), `corpus_build.py` (renders the synthetic corpus), plus datasets, recordings, and results.
 - `scripts/`: `adversarial_check.py` (six-section offline self-check), `verify_holdout_metrics.py`, and the corpus/pipeline builders.
-- `tests/`: 116 offline tests; the agent's real turn loop runs against an in-process mock OpenAI-compatible server on localhost.
+- `tests/`: 122 offline tests; the agent's real turn loop runs against an in-process mock OpenAI-compatible server on localhost.
 - Full evaluation detail, draw-by-draw breakdowns, the judge rubric, the corroboration manifest, and the configuration reference: [docs/eval-methodology.md](docs/eval-methodology.md).
 - Per-case rules-vs-agent error matrix and the hybrid-routing frontier over the six distinct holdout trajectories: [docs/complementarity.md](docs/complementarity.md).
 

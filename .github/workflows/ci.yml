@@ -124,6 +124,81 @@ jobs:
           --cases-dir data/public/cases --no-build
           --label ci-replay-ornith-r5
 
+      - name: Replay the committed r6 holdout recording
+        # Replays eval/recordings/public-ornith-r6-holdout.jsonl against the
+        # 14 holdout case databases committed under data/public/cases. Offline,
+        # no model, no API key. Label is distinct from the synthetic replay.
+        # Latency fields are excluded from the mismatch check (wall-clock of
+        # the original live run).
+        env:
+          LLM_MODE: replay
+          REPLAY_PATH: eval/recordings/public-ornith-r6-holdout.jsonl
+        run: >-
+          python -m eval.run_evals --mode replay
+          --dataset eval/datasets/public.json --split holdout
+          --cases-dir data/public/cases --no-build
+          --label ci-replay-ornith-r6
+
+      - name: Replay the committed r7 holdout recording
+        # Replays eval/recordings/public-ornith-r7-holdout.jsonl against the
+        # 14 holdout case databases committed under data/public/cases. Offline,
+        # no model, no API key. Label is distinct from the synthetic replay.
+        # Latency fields are excluded from the mismatch check (wall-clock of
+        # the original live run).
+        env:
+          LLM_MODE: replay
+          REPLAY_PATH: eval/recordings/public-ornith-r7-holdout.jsonl
+        run: >-
+          python -m eval.run_evals --mode replay
+          --dataset eval/datasets/public.json --split holdout
+          --cases-dir data/public/cases --no-build
+          --label ci-replay-ornith-r7
+
+      - name: Replay the committed r8 holdout recording
+        # Replays eval/recordings/public-ornith-r8-holdout.jsonl against the
+        # 14 holdout case databases committed under data/public/cases. Offline,
+        # no model, no API key. Label is distinct from the synthetic replay.
+        # Latency fields are excluded from the mismatch check (wall-clock of
+        # the original live run).
+        env:
+          LLM_MODE: replay
+          REPLAY_PATH: eval/recordings/public-ornith-r8-holdout.jsonl
+        run: >-
+          python -m eval.run_evals --mode replay
+          --dataset eval/datasets/public.json --split holdout
+          --cases-dir data/public/cases --no-build
+          --label ci-replay-ornith-r8
+
+      - name: Replay the committed r9 holdout recording
+        # Replays eval/recordings/public-ornith-r9-holdout.jsonl against the
+        # 14 holdout case databases committed under data/public/cases. Offline,
+        # no model, no API key. Label is distinct from the synthetic replay.
+        # Latency fields are excluded from the mismatch check (wall-clock of
+        # the original live run).
+        env:
+          LLM_MODE: replay
+          REPLAY_PATH: eval/recordings/public-ornith-r9-holdout.jsonl
+        run: >-
+          python -m eval.run_evals --mode replay
+          --dataset eval/datasets/public.json --split holdout
+          --cases-dir data/public/cases --no-build
+          --label ci-replay-ornith-r9
+
+      - name: Replay the committed r10 holdout recording
+        # Replays eval/recordings/public-ornith-r10-holdout.jsonl against the
+        # 14 holdout case databases committed under data/public/cases. Offline,
+        # no model, no API key. Label is distinct from the synthetic replay.
+        # Latency fields are excluded from the mismatch check (wall-clock of
+        # the original live run).
+        env:
+          LLM_MODE: replay
+          REPLAY_PATH: eval/recordings/public-ornith-r10-holdout.jsonl
+        run: >-
+          python -m eval.run_evals --mode replay
+          --dataset eval/datasets/public.json --split holdout
+          --cases-dir data/public/cases --no-build
+          --label ci-replay-ornith-r10
+
       - name: Replay the committed deepseek holdout recording
         # Replays eval/recordings/public-deepseek-holdout.jsonl against the
         # 14 holdout case databases committed under data/public/cases. Offline,
