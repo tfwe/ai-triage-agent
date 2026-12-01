@@ -11,9 +11,11 @@ Six sections, one SECTION line each, exit 1 if any section FAILs:
                        the synthetic golden set, with the network blocked and
                        no API key in the environment, and checks its output.
   3. RESULT CORROBORATION
-                       parses the README metric tables and compares every
-                       reproducible cell against the committed result JSONs.
-                       Latency rows are excluded (wall-clock, see README).
+                       parses the README benchmark table (three tier blocks:
+                       synthetic, public flows, real vendor) and compares
+                       every reproducible cell against the committed result
+                       JSONs. Hosted-model cells must read "not run" off the
+                       public tier. Latency rows are excluded (wall-clock).
   4. SELF-ALIVENESS    the toy run scored > 0 cases and the corpus build
                        produced > 0 case databases.
   5. HOLDOUT REPLAY    replays the committed ornith-r3 holdout recording
@@ -37,7 +39,7 @@ Six sections, one SECTION line each, exit 1 if any section FAILs:
                        draws, r3-r10) and latency p50 mean (mean of the
                        eight agent.latency_p50_ms values, which belongs in
                        the
-                       methodology doc, not the README tables); the real-vendor
+                       methodology doc, not the README table); the real-vendor
                        strict case-pass and benign false positives
                        (aggregate.mean of real-vendor-holdout-report.json,
                        benign count from the holdout dataset); and the
@@ -100,28 +102,32 @@ PUBLIC = "eval/datasets/public.json"
 README = "README.md"
 REPLAY_RECORDING = "eval/recordings/agent.jsonl"
 TOY_LABEL = "adversarial-toy"
-# README "Measured results" caption: dataset digest of the synthetic set.
+# Synthetic golden-set dataset digest (eval/golden_dataset.json); the section-2
+# toy-run stdout digest must equal it.
 README_SYNTH_DIGEST = "2a6921379ee5370b"
 EXPECTED_SYNTH_CASES = 31
 
-# README synthetic table (header: Metric | Rules | Agent). Source: agent.json
-# for both columns, as the README caption says (agent.txt and rules-baseline.txt
-# report the same counts).
-SYNTH_HEADER = ("Metric", "Rules", "Agent")
+# README benchmark table: one combined table (header:
+# Tier | Metric | Rules | Local 35B | DeepSeek V4.1-Flash | GPT-6-Luna) grouped
+# into three tier blocks. Synthetic "Rules"/"Local 35B" cells come from
+# agent.json (rules/agent sides of the same run); public-tier cells from
+# public-rules-holdout.json, the committed eight-draw mean, and the hosted
+# result JSONs; real-vendor cells from real-vendor-holdout-report.json.
+TABLE_HEADER = ("Tier", "Metric", "Rules", "Local 35B", "DeepSeek V4.1-Flash", "GPT-6-Luna")
+SYNTH_TIER = "Synthetic (31 cases)"
+PUBLIC_TIER = "Public flows (14 cases)"
+REALV_TIER = "Real vendor (37 cases)"
 SYNTH_COLUMNS = {
     "Rules": ("eval/results/agent.json", "rules"),
-    "Agent": ("eval/results/agent.json", "agent"),
+    "Local 35B": ("eval/results/agent.json", "agent"),
 }
-
-# README holdout table (header: Metric | Rules | Local 35B | DeepSeek | GPT-6-Luna).
-HOLD_HEADER = ("Metric", "Rules", "Local 35B", "DeepSeek V4.1-Flash", "GPT-6-Luna")
-HOLD_COLUMNS = {
+PUBLIC_COLUMNS = {
     "Rules": ("eval/results/public-rules-holdout.json", "rules"),
-    # "Local 35B" is handled as the committed-draw mean below (HOLD_MEAN_SOURCES),
-    # not a single-draw source.
     "DeepSeek V4.1-Flash": ("eval/results/public-holdout-deepseek.json", "agent"),
     "GPT-6-Luna": ("eval/results/public-holdout-gpt6luna.json", "agent"),
 }
+REALV_REPORT = "eval/results/real-vendor-holdout-report.json"
+REALV_DATASET = "eval/datasets/real-vendor-holdout.json"
 
 # Local 35B holdout column: the eight recorded draws (r3-r10); the README cell is
 # their mean. The two pre-recording-discipline draws (ornith, ornith-final) are
@@ -297,7 +303,7 @@ def section_toy(h: str, tmp: str) -> tuple[list[str], list[str], dict]:
     m = re.search(r"dataset=([0-9a-f]+)", run.stdout)
     digest = m.group(1) if m else None
     if digest != README_SYNTH_DIGEST:
-        problems.append(f"dataset digest {digest} != README {README_SYNTH_DIGEST}")
+        problems.append(f"dataset digest {digest} != committed synthetic digest {README_SYNTH_DIGEST}")
     else:
         notes.append(f"dataset digest matches README ({README_SYNTH_DIGEST})")
 
@@ -473,65 +479,162 @@ def check_mean_cell(label: str, cell: str, sides: list[dict]) -> str | None:
     return "UNKNOWN ROW (mean check not covered for this row)"
 
 
+def check_realv_rules_cell(label: str, cell: str, rules_m: dict, benign: int) -> str | None:
+    """Return None when a real-vendor Rules cell matches draw0_rules_baseline."""
+    lab = label.strip().lower()
+    if lab == "decision accuracy":
+        want_f = [(rules_m["decision_ok"], rules_m["cases"])]
+        want_p = [round(100 * rules_m["decision_accuracy"], 2)]
+    elif lab == "strict case pass":
+        want_f = [(rules_m["case_pass"], rules_m["cases"])]
+        want_p = [round(100 * rules_m["case_pass_rate"], 2)]
+    elif lab == "benign false positives":
+        want_f = [(rules_m["false_positives"], benign)]
+        want_p = []
+    else:
+        return "UNKNOWN ROW (real-vendor rules cell not covered by this check)"
+    got_f = [(int(a), int(b)) for a, b in re.findall(r"(\d+)/(\d+)", cell)]
+    got_p = [float(x) for x in re.findall(r"([\d.]+)%", cell)]
+    ok = got_f == want_f and got_p == want_p
+    return None if ok else f"want {want_f} {want_p}% got {got_f} {got_p}%"
+
+
+def check_realv_mean_cell(label: str, cell: str, mean_m: dict, n_cases: int,
+                          benign: int) -> str | None:
+    """Return None when a real-vendor Local 35B cell matches aggregate.mean."""
+    lab = label.strip().lower()
+    m = re.search(r"([\d.]+)/([\d]+)", cell)
+    got = (float(m.group(1)), int(m.group(2))) if m else None
+    if lab == "decision accuracy":
+        want = (round(mean_m["decision_accuracy"] * n_cases), n_cases)
+        want_p = [round(100 * mean_m["decision_accuracy"], 2)]
+    elif lab == "strict case pass":
+        want = (round(mean_m["case_pass_rate"] * n_cases), n_cases)
+        want_p = [round(100 * mean_m["case_pass_rate"], 2)]
+    elif lab == "benign false positives":
+        want = (round(mean_m["false_positives"], 1), benign)
+        want_p = []
+    else:
+        return "UNKNOWN ROW (real-vendor agent cell not covered by this check)"
+    if not want_p:
+        return None if got == want else f"want {want} got {got}"
+    got_p = [float(x) for x in re.findall(r"([\d.]+)%", cell)]
+    ok = got == want and got_p == want_p
+    return None if ok else f"want {want} {want_p}% got {got} {got_p}%"
+
+
 def section_readme(h: str) -> tuple[list[str], list[str]]:
     problems: list[str] = []
     notes: list[str] = []
     text = open(os.path.join(h, README), encoding="utf-8").read()
     tables = readme_tables(text)
-    specs = [("synthetic", SYNTH_HEADER, SYNTH_COLUMNS), ("holdout", HOLD_HEADER, HOLD_COLUMNS)]
-    for name, header, columns in specs:
-        matches = [t for t in tables if t and tuple(t[0]) == header]
-        if len(matches) != 1:
-            problems.append(f"{name} table: expected one table with header {header}, found {len(matches)}")
+    matches = [t for t in tables if t and tuple(t[0]) == TABLE_HEADER]
+    if len(matches) != 1:
+        problems.append(f"benchmark table: expected one table with header {TABLE_HEADER}, "
+                        f"found {len(matches)}")
+        return problems, notes
+    table = matches[0]
+    notes.append(f"benchmark table: header {' | '.join(TABLE_HEADER)}; {len(table) - 1} rows")
+
+    synth = load(os.path.join(h, "eval/results/agent.json"))
+    hosted = {col: load(os.path.join(h, path))
+              for col, (path, _) in PUBLIC_COLUMNS.items()}
+    rep = load(os.path.join(h, REALV_REPORT))
+    rules_m = ((rep.get("draw0_rules_baseline") or {}).get("metrics")
+               or {})
+    mean_m = (rep.get("aggregate") or {}).get("mean") or {}
+    rv_cases = load(os.path.join(h, REALV_DATASET))
+    n_cases = len(rv_cases)
+    benign = sum(1 for c in rv_cases if c.get("expected_decision") == "IGNORE")
+    if not rules_m or not mean_m:
+        problems.append("real-vendor-holdout-report.json lacks draw0_rules_baseline.metrics "
+                        "or aggregate.mean")
+
+    # Local 35B public column: assert every draw artifact exists, then load all
+    # eight agent sides and check the cells against their mean.
+    missing = [p for p, _ in HOLD_MEAN_SOURCES if not os.path.exists(os.path.join(h, p))]
+    if missing:
+        problems.append(f"Local 35B public column: missing committed draw artifacts: {missing}")
+    mean_sides: list[dict] = []
+    for path, side_key in HOLD_MEAN_SOURCES:
+        if os.path.exists(os.path.join(h, path)):
+            side = load(os.path.join(h, path)).get(side_key)
+            if side is None:
+                problems.append(f"Local 35B public column: no '{side_key}' side in {path}")
+            else:
+                mean_sides.append(side)
+
+    seen_tiers: set[str] = set()
+    excluded: list[str] = []
+    for row in table[1:]:
+        tier, label, cells = row[0], row[1], row[2:]
+        if tier not in (SYNTH_TIER, PUBLIC_TIER, REALV_TIER):
+            problems.append(f"benchmark table row {label!r}: unknown tier {tier!r}")
             continue
-        table = matches[0]
-        notes.append(f"{name} table: header {' | '.join(header)}; {len(table) - 1} rows")
-        loaded = {col: (load(os.path.join(h, path)), side) for col, (path, side) in columns.items()}
-        mean_sides: list[dict] | None = None
-        if name == "holdout":
-            # Local 35B column: assert every draw artifact exists, then load all
-            # five agent sides and check the cells against their mean.
-            missing = [p for p, _ in HOLD_MEAN_SOURCES
-                       if not os.path.exists(os.path.join(h, p))]
-            if missing:
-                problems.append(f"{name}/Local 35B: missing committed draw artifacts: {missing}")
-            mean_sides = []
-            for path, side_key in HOLD_MEAN_SOURCES:
-                if os.path.exists(os.path.join(h, path)):
-                    side = load(os.path.join(h, path)).get(side_key)
+        seen_tiers.add(tier)
+        for col, cell in zip(TABLE_HEADER[2:], cells):
+            where = f"{tier} | {label} | {col}"
+            # Hosted models were only run on the public-flow tier; every other
+            # tier cell must read "not run".
+            if col in PUBLIC_COLUMNS and col != "Rules":
+                if tier == PUBLIC_TIER:
+                    side = hosted[col].get(PUBLIC_COLUMNS[col][1])
                     if side is None:
-                        problems.append(f"{name}/Local 35B: no '{side_key}' side in {path}")
-                    else:
-                        mean_sides.append(side)
-        excluded: list[str] = []
-        for row in table[1:]:
-            label, cells = row[0], row[1:]
-            for col, cell in zip(header[1:], cells):
-                if col == "Local 35B" and mean_sides is not None:
-                    verdict = check_mean_cell(label, cell, mean_sides)
-                    if verdict == "EXCLUDED":
-                        excluded.append(label)
-                        break
-                    if verdict is None:
-                        notes.append(f"{name} | {label} | {col}: {cell} == {len(mean_sides)}-draw mean of the committed draws")
-                    else:
-                        problems.append(f"{name} | {label} | {col}: cell {cell!r} -> {verdict} (mean of HOLD_MEAN_SOURCES)")
+                        problems.append(f"{where}: no '{PUBLIC_COLUMNS[col][1]}' side in "
+                                        f"{PUBLIC_COLUMNS[col][0]}")
+                        continue
+                    verdict = check_cell(label, cell, side)
+                    src = f"{PUBLIC_COLUMNS[col][0]}[{PUBLIC_COLUMNS[col][1]}]"
+                elif cell.strip() != "not run":
+                    problems.append(f"{where}: cell {cell!r} must be 'not run' "
+                                    "(hosted models ran on the public tier only)")
                     continue
-                payload, side_key = loaded[col]
-                side = payload.get(side_key)
+                else:
+                    notes.append(f"{where}: not run (hosted models ran on the public tier only)")
+                    continue
+            elif tier == SYNTH_TIER:
+                side = synth.get(SYNTH_COLUMNS[col][1])
                 if side is None:
-                    problems.append(f"{name}/{col}: no '{side_key}' side in result JSON")
+                    problems.append(f"{where}: no '{SYNTH_COLUMNS[col][1]}' side in "
+                                    f"{SYNTH_COLUMNS[col][0]}")
                     continue
                 verdict = check_cell(label, cell, side)
-                if verdict == "EXCLUDED":
-                    excluded.append(label)
-                    break
-                if verdict is None:
-                    notes.append(f"{name} | {label} | {col}: {cell} == {columns[col][0]}[{side_key}]")
-                else:
-                    problems.append(f"{name} | {label} | {col}: cell {cell!r} -> {verdict} ({columns[col][0]})")
-        if excluded:
-            notes.append(f"{name}: {LATENCY_NOTE}: {sorted(set(excluded))}")
+                src = f"{SYNTH_COLUMNS[col][0]}[{SYNTH_COLUMNS[col][1]}]"
+            elif tier == PUBLIC_TIER and col == "Local 35B":
+                if not mean_sides:
+                    problems.append(f"{where}: no committed draw sides to take the mean over")
+                    continue
+                verdict = check_mean_cell(label, cell, mean_sides)
+                src = f"{len(mean_sides)}-draw mean of HOLD_MEAN_SOURCES"
+            elif tier == PUBLIC_TIER and col == "Rules":
+                side = hosted[col].get(PUBLIC_COLUMNS[col][1])
+                if side is None:
+                    problems.append(f"{where}: no '{PUBLIC_COLUMNS[col][1]}' side in "
+                                    f"{PUBLIC_COLUMNS[col][0]}")
+                    continue
+                verdict = check_cell(label, cell, side)
+                src = f"{PUBLIC_COLUMNS[col][0]}[{PUBLIC_COLUMNS[col][1]}]"
+            elif tier == REALV_TIER and col == "Rules":
+                verdict = check_realv_rules_cell(label, cell, rules_m, benign)
+                src = f"{REALV_REPORT}[draw0_rules_baseline.metrics]"
+            elif tier == REALV_TIER:
+                verdict = check_realv_mean_cell(label, cell, mean_m, n_cases, benign)
+                src = f"{REALV_REPORT}[aggregate.mean]"
+            else:
+                problems.append(f"{where}: no validator for this tier/column combination")
+                continue
+            if verdict == "EXCLUDED":
+                excluded.append(label)
+                continue
+            if verdict is None:
+                notes.append(f"{where}: {cell} == {src}")
+            else:
+                problems.append(f"{where}: cell {cell!r} -> {verdict} ({src})")
+    if excluded:
+        notes.append(f"{LATENCY_NOTE}: {sorted(set(excluded))}")
+    for want_tier in (SYNTH_TIER, PUBLIC_TIER, REALV_TIER):
+        if want_tier not in seen_tiers:
+            problems.append(f"benchmark table missing the {want_tier} rows")
 
     # Rules-only runs must agree with the rules side the table is built from.
     base = load(os.path.join(h, "eval/results/agent.json"))["rules"]
@@ -663,7 +766,7 @@ REAL_VENDOR_DATASET = "eval/datasets/real-vendor-holdout.json"
 def section_readme_consistency(h: str) -> tuple[list[str], list[str]]:
     """Recompute the headline figures from the committed JSONs and match the docs.
 
-    Section 3 walks the README tables cell by cell; this section instead
+    Section 3 walks the README benchmark table cell by cell; this section instead
     recomputes the headline numbers at run time from the result JSONs, the
     dataset files and git, then asserts they appear where the docs claim them.
     """
@@ -816,7 +919,7 @@ def main(argv: list[str] | None = None) -> int:
         sections.append(("2 TOY END-TO-END (offline replay, synthetic golden set)", p2, n2))
 
         p3, n3 = section_readme(h)
-        sections.append(("3 RESULT CORROBORATION (README tables vs result JSON)", p3, n3))
+        sections.append(("3 RESULT CORROBORATION (README benchmark table vs result JSON)", p3, n3))
 
         p4, n4 = section_alive(toy)
         sections.append(("4 SELF-ALIVENESS", p4, n4))
