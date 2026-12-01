@@ -1,6 +1,6 @@
 # Evaluation methodology
 
-This document holds the audit detail excluded from the README's headline summary: hardware-dependent wall-clock timing, multi-draw variance, debugging postmortems, and evaluation pass history. Wall-clock timing is **hardware-dependent and non-reproducible**—every latency figure below was measured on the machine serving the live model and cannot be reproduced by offline replay (no model, GPU, or network). All figures are quoted from committed artifacts in `eval/results/` and `eval/recordings/` (indexed across 19 claims in `eval/results/corroboration-manifest.json` at HEAD `a8c267e`), except where an explicit recomputation is noted.
+This document holds the audit detail excluded from the README's headline summary: hardware-dependent wall-clock timing, multi-draw variance, debugging postmortems, and evaluation pass history. It also holds the operational reference relocated from the former README audit log: metric definitions, per-tier detail, the protocol split, limitations, the configuration and CLI reference, the own-logs guide, and the detailed repository map. The README keeps the compact three-tier table and the headline disclosures. Wall-clock timing is **hardware-dependent and non-reproducible**—every latency figure below was measured on the machine serving the live model and cannot be reproduced by offline replay (no model, GPU, or network). All figures are quoted from committed artifacts in `eval/results/` and `eval/recordings/` (indexed across 19 claims in `eval/results/corroboration-manifest.json` at HEAD `a8c267e`), except where an explicit recomputation is noted.
 
 A per-case rules-vs-agent error matrix and the hybrid-routing frontier over the six distinct public-holdout trajectories are derived offline from the same committed result JSONs in [docs/complementarity.md](complementarity.md).
 
@@ -143,3 +143,166 @@ Cost / 1,000 alerts         $0.00        $0.00
 ```
 
 Replaying `eval/recordings/public-ornith-r3-holdout.jsonl` (see README Quickstart) reproduces these decisions and token counts offline with no model, GPU, or network access.
+
+## Metric definitions
+
+- **False positive:** a benign case (expected `IGNORE`) where the agent returned `BLOCK_IP` or `ISOLATE_HOST`.
+- **Missed detection:** a malicious case where the agent returned `IGNORE` or no decision. A malicious case escalated with the wrong action is counted as detected, not as correct.
+- **Evidence recall:** the share of each case's expected-evidence signatures that appear in the tool results the agent received.
+
+## Protocol split by tier, and the fail-closed judged gate
+
+- `eval/datasets/public.json` (v1 flat schema, dataset hash prefix `1a55263e23499af029e1`, 28 cases) is decision-graded only: no case carries an `assertions` list, so the absence judge has nothing to grade. `judge_configured=false` on this tier is by design, not an omission.
+- `eval/datasets/real-vendor-holdout.json` (v2) is decision plus absence-judged under `--require-judge-sidecar`, exercised end-to-end by the independent temp-0 judge on draws `ij-r1`-`r3` (see the real-vendor holdout stage-4b section above).
+- The gate is fail-closed by construction: `eval.judge_sidecar.require_judge_sidecar` raises `SystemExit` (non-zero) listing every problem when a sidecar is missing, schema-invalid, hash-mismatched against its parent result file or recording, or carries incomplete or errored verdicts; nothing falls back to an unjudged score. Invoking `--require-judge-sidecar` where no judged run exists therefore refuses the run (in the v1 path the absence grades as ungraded, `absence_ok=None`) instead of passing unjudged cases: the gate working as designed. A valid v1 sidecar with `judge_configured=false` (zero assertions to grade) passes validation.
+- No judged public-tier run exists, is claimed, or is planned. The public-tier judge story is the fail-closed gate plus the `public-holdout-ornith-r{8,9,10}.judge.json` sidecar files.
+
+## Relocated README detail (audit log)
+
+The README now carries the compact three-tier table and the headline disclosures. The blocks below hold the former README's evaluation minutiae in substance; nothing was deleted.
+
+### Tier 1 synthetic golden set: composition, sources, and error detail
+
+Sources: `eval/results/agent.json` (agent and rules, same run; dataset digest `2a6921379ee5370b`) and `eval/results/rules-baseline.json` / `rules-baseline.txt`. Model: `ornith-1.5-35b-a3b-apex-i-nanoplus` served by LM Studio on an RTX 5070 Ti, recorded `2026-11-22T11:44:00Z` in `record` mode (`<=12` turns per case).
+
+The golden set (`eval/golden_dataset.json`) has 31 cases: 10 `ISOLATE_HOST` (host compromise), 9 `BLOCK_IP` (external-IP incident), and 12 `IGNORE` (benign or noise), carrying 52 evidence assertions, each `{table, where, signature}` checked against the case database by `tests/test_dataset.py`.
+
+Per-draw wall-clock latency on this tier (Rules `1.3 ms` p50, Agent `28.7 s` p50) is hardware-dependent and excluded from the README table and CI; see the timing section above. Crashed runs on this tier: 0 (rules) and 0 (agent).
+
+Rules-baseline caveat: the rule marker list was written and tuned against this same synthetic corpus, so its 100.0% is an upper bound here rather than an estimate of real-alert performance.
+
+The agent's three wrong decisions in `eval/results/agent.json` (`per_case`) are two false positives and one wrong action, with zero misses:
+
+- `CASE-007-EXT-VPN` (`IGNORE` -> `BLOCK_IP`): a benign failed VPN reconnect by the branch manager was read as hostile.
+- `CASE-023-BENIGN-BACKUP-INTERNAL` (`IGNORE` -> `ISOLATE_HOST`): a scheduled internal backup push over SMB was read as host compromise.
+- `CASE-019-EXT-MALWARE-CDN` (`BLOCK_IP` -> `ISOLATE_HOST`): an Emotet loader C2 address was escalated to host isolation instead of blocking the IP.
+
+### Tier 2 public-flow holdout: dataset provenance and pricing detail
+
+Source split: the `holdout` split of `eval/datasets/public.json` (CIC-IDS2017 and NF-BoT-IoT flows; labelling policy and known limits in `eval/datasets/README.md`). The 28-case public set draws 18 cases from CIC-IDS2017 and 10 from NF-BoT-IoT, with labels from each dataset's own per-flow columns, split `dev`/`holdout` by address hash. Evidence recall is `100%` for every model on this tier.
+
+Hosted pricing comes from replay price flags: DeepSeek adds `--price-in 0.05 --price-out 0.199` and GPT-6-Luna `--price-in 0.10 --price-out 0.50`. Latency rows are excluded from the README table: wall-clock figures (Rules `43.4 ms` p50, Local 35B `88.5 s` eight-draw mean p50, DeepSeek `33.1 s`, GPT-6-Luna `10.0 s`) are hardware-dependent; see the timing section above.
+
+### Tier 3 real-vendor holdout: protocol detail
+
+Scope: 37 cases (17 attack, 20 benign, 29 families) from anonymized real vendor exports in `eval/datasets/real-vendor-holdout.json`, indexed in `eval/results/real-vendor-holdout-report.json`. Live agent runs `r1-r3` use `ornith-1.5-35b-a3b-apex-i-nanoplus` (temp `0.1`, seed `7`, `max_tokens 5500`, `<=12` turns).
+
+- **Macro family accuracy (29 families):** Draw 0 rules `31.03%` vs. Agent r1-r3 mean `5.17%`.
+- **Absence recall (independent judge, temp `0.0`):** Rules `n/a` vs. Agent `0.706` (`min/max 0.706`; judge parse `36` ok / `15` violation, fail-closed; `eval/recordings/real-vendor-holdout-ij-r{1,2,3}.jsonl-judge.jsonl`).
+- **Replay gates & errors:** Rules `0` errors vs. Agent all `3` replay gates passed (`0` mismatches, `0` errors; `eval/results/real-vendor-holdout-ij-r{1,2,3}-replay.json`).
+
+Every real-vendor figure is re-derived offline in under `90 s` by `python scripts/verify_holdout_metrics.py` (it rebuilds the corpus and databases in temp directories). Corpus and protocol history (pass 8, stage 4b, consult-2b, draw-0 checks) is in the pass-history section above.
+
+### Methodology as deliverable (relocated from the README)
+
+The evaluation discipline behind the tables is itself part of the deliverable: every committed holdout result has a full message-payload recording in `eval/recordings/` that replays offline and reproduces the recorded decisions and token counts exactly (wall-clock latency excluded as hardware-dependent); local-model draws run at fixed seed and temperature, and where serving-stack drift made repeated draws decision-identical, the collapse of raw draws into distinct decision trajectories is disclosed rather than averaged away; absence assertions on the real-vendor holdout are graded by an independent judge model via `--require-judge-sidecar`, with missing or unparseable verdicts grading fail-closed as not met; and the multi-draw headline is re-based honestly on both the raw-draw mean and the distinct-trajectory mean. The claim-to-artifact index for these statements is `eval/results/corroboration-manifest.json` (19 claims at HEAD `a8c267e`), and `scripts/adversarial_check.py` recomputes the README benchmark table against the committed result JSONs on every run (sections 3 and 6). Per-case rules-vs-agent errors and the hybrid-routing frontier are in [docs/complementarity.md](complementarity.md).
+
+### Limitations (full list, relocated)
+
+- The synthetic corpus is small (31 cases) and the rule baseline was tuned on it; those numbers do not predict real-alert performance.
+- The public-flow corpus is also small (28 cases); CIC-IDS2017 rewrites the attacker's source address to the border gateway, and NF-BoT-IoT is a lab capture.
+- The real-vendor holdout has no benign Windows control hosts (so no Windows false-positive rate is claimed), and at 37 cases each case weighs `~2.7` percentage points.
+- Decisions are raw model output with no analyst-in-the-loop gate before enforcement.
+- Each case uses an isolated database rather than a shared store, and timestamps are not normalised across vendors.
+- AbuseIPDB is optional (unavailable without a key), and there is no authentication, rate limiting, or multi-tenant isolation.
+- Recordings go stale if the prompt, tool schemas, database contents, or model change; hardware-dependent wall-clock latencies are non-reproducible offline (see the timing section above).
+
+## Configuration, modes, and CLI reference (relocated from the README)
+
+`config.py` reads settings from the environment and from `.env` in the working directory (`.env.example` lists every setting): `LLM_PROVIDER` (`ollama` for any OpenAI-compatible local server, or `openai`), `LLM_MODE`, `OLLAMA_BASE_URL` (LM Studio usually listens on port `1234`), `OLLAMA_MODEL`, `OPENAI_API_KEY` (required when `LLM_PROVIDER=openai`), `OPENAI_MODEL`, `ABUSEIPDB_API_KEY` (optional; without it `check_ip_reputation` reports the lookup as unavailable), `JUDGE_MODEL` (required in live/record mode when the dataset has absence assertions; the run aborts if it is unset or equals the draw model), `JUDGE_BASE_URL`, `JUDGE_API_KEY`, `TRIAGE_DB_PATH` (database queried by `query_triage_db`), `REPLAY_PATH` and `RECORD_PATH` (recordings read in replay / written in record mode; both default to `eval/recordings/agent.jsonl`).
+
+- `live`: calls the model, writes no recording; triage and live evaluation.
+- `record`: calls the model and writes every request/response to `RECORD_PATH`, overwriting the file at that path.
+- `replay`: no model call; offline reproduction of a recorded run.
+
+Live evaluation against a local server, for example LM Studio:
+
+```bash
+LLM_PROVIDER=ollama OLLAMA_BASE_URL=http://localhost:1234/v1 \
+  OLLAMA_MODEL=<model-name> python -m eval.run_evals --mode live --label my-run
+```
+
+The live path is not exercised in CI: the committed numbers come from recorded live runs on the machine that served the model, and replay reproduces them. A recording is only valid for the system prompt, tool schemas, database contents and model it was made with; re-record after changing any of them, or replay reproduces old decisions.
+
+Requirements for everything below: Python 3.11+ and Docker (optional); no model, GPU, API key, or network access. The README Quickstart keeps the minimal command set; the full set:
+
+```bash
+python -m eval.corpus_build
+python -m eval.run_evals --rules-only --label rules-check
+python -m eval.run_evals --mode replay --label replay-check
+python scripts/verify_holdout_metrics.py
+```
+
+`run_evals` replay of the golden set reproduces the `28/31` decisions and `14,763.2` mean tokens per alert of `eval/results/agent.txt`; replay latency is not a live measurement. Replay the eight committed local holdout draws r3-r10 by repeating the README replay command with `REPLAY_PATH=eval/recordings/public-ornith-r{4,5,6,7,8,9,10}-holdout.jsonl` and a matching `--label ci-replay-ornith-r<N>`; DeepSeek and GPT-6-Luna holdout recordings replay the same way, and rebuilding public case databases from gitignored source archives is optional (see `eval/datasets/README.md`). Replay one recorded synthetic case (target must appear in the recording):
+
+```bash
+TRIAGE_DB_PATH=data/cases/CASE-031-BENIGN-PASSWORD-TYPO/triage.db \
+  python -m agent.core WS-KORAM-01 --mode replay
+```
+
+Docker (builds the corpus at build time and replays the recorded eval offline by default):
+
+```bash
+docker build -t ai-triage-agent .
+docker run --rm ai-triage-agent
+```
+
+### Running against your own logs
+
+Parsers read from `./data/raw/` (relative to the repository root) and write to `./data/processed/`. Per-vendor layout:
+
+- Cisco ASA: `data/raw/FW-BO-EDGE/*.log` (other `.log` files are also scanned).
+- ECAR EDR: `data/raw/<HOST>/ecar.json` (JSONL, one event per line).
+- Snort/Suricata: `data/raw/IDS-<name>/*.log` (fast-log lines).
+- Linux: `data/raw/<HOST>/syslog.log`, `data/raw/<HOST>/web_access.log`, and `data/raw/<HOST>/bash_history/<user>` (one command per line; a line of digits prefixed with `#` is an epoch timestamp for the next command).
+- Windows: `data/raw/<HOST>/**/*.xml` (Event XML).
+- Zeek: `data/raw/**/{conn,dns,http,ssl,files,dhcp,x509,pe,ocsp}.json` (JSONL, grouped by `uid`).
+
+Malformed lines are quarantined rather than silently dropped by the IDS, ASA, ECAR and Zeek parsers, which write them to `*_quarantine.json` in `data/processed/`; the Linux and Windows parsers skip lines they cannot validate.
+
+```bash
+for m in parsers.asa_parser parsers.ecar_parser parsers.ids_parser \
+  parsers.linux_parser parsers.win_event_parser parsers.zeek_parser; do
+  python -m "$m"
+done
+```
+
+```python
+import database
+counts = database.ingest_processed(
+    "data/processed", db_path="data/processed/triage.db", reset=True,
+)
+print(counts)
+```
+
+```bash
+TRIAGE_DB_PATH=data/processed/triage.db python -m agent.core <host-or-ip> --mode live
+```
+
+## Detailed repository map (relocated from the README)
+
+- `config.py`: Settings from environment and `.env`.
+- `database.py`: Schema, `ingest_processed` loader, and query helper.
+- `aggregate_by_host.py`: Aggregates host events across sources into the triage database.
+- `agent/core.py`: Agent loop, system prompt, `TriageAction`.
+- `agent/client.py`: Model clients for live, record, and replay modes; `build_client`.
+- `agent/tools.py`: `query_triage_db` (read-only) and `check_ip_reputation`.
+- `agent/rules.py`: Deterministic rule baseline.
+- `parsers/`: One parser per vendor family, plus `schemas.py`.
+- `scripts/`: Six offline scripts: `adversarial_check.py`, `verify_holdout_metrics.py`, `build_holdout_report.py`, `build_real_vendor_corpus.py`, `run_real_vendor_pipeline.py`, `recompute_summary.py`.
+- `eval/run_evals.py`: Scores rules and agent on a dataset; writes `eval/results/`.
+- `eval/corpus_build.py`: Renders the synthetic corpus, runs the parsers, and builds the databases.
+- `eval/golden_dataset.json`: 31 synthetic cases with expected decisions and evidence.
+- `eval/datasets/`: `public.json` (28 public-flow cases: 14 dev / 14 holdout), `real-vendor-holdout.json` (37 cases), CIC-IDS2017/NF-BoT-IoT label files, and `datasets/README.md`.
+- `eval/load_cicids.py`, `eval/load_botiot.py`, `eval/merge_datasets.py`: Public-dataset loaders and merge.
+- `eval/corpus/scenarios.json`: Synthetic vendor-shaped events per case.
+- `eval/recordings/`: 23 committed recordings: the 132-exchange synthetic run (`agent.jsonl`), public dev/holdout runs (deepseek, gpt6luna, ornith draws), the real-vendor run, and the r1-r3 real-vendor holdout draws with `-judge` sidecars and `.reqlog` request logs.
+- `eval/results/`: 23 result JSONs plus 32 `.txt` summaries across all three tiers (`agent`, `rules-baseline`, `public-rules-*`, `public-dev-*`, `public-holdout-*` including the r8-r10 draws, `real-vendor-run`, `real-vendor-holdout-draw0`, `real-vendor-holdout-ij-r{1,2,3}` with `-replay` twins and `-report`), the three public-holdout judge-sidecar JSONs (`public-holdout-ornith-r{8,9,10}.judge.json`), and `corroboration-manifest.json`.
+- `eval/results/corroboration-manifest.json`: Claim-to-artifact index mapping 19 headline claims to committed evidence files at HEAD `a8c267e`.
+- `docs/complementarity.md`: Per-case rules-vs-agent error matrix over the six distinct holdout trajectories, the oracle hybrid-routing frontier (post-hoc decomposition, not a runtime implementation), and the rationale for committing the 14 holdout `triage.db` files.
+- `tests/`: 116 pytest tests (offline; no network, model, or API key; the agent's real turn loop is exercised against an in-process mock OpenAI-compatible server bound to localhost).
+- `Dockerfile`, `docker-entrypoint.py`: Container build, pre-flight check. (A previous `docker-compose.yml` wrapper was removed: it overrode `OLLAMA_BASE_URL` with a hardcoded `host.docker.internal:11434` that matched no deployed endpoint, and no gate verified it; runtime config is passed via `-e` flags on `docker run` instead.)
+- `pyproject.toml`, `requirements.txt`, `requirements-lock.txt`, `requirements-dev.txt`: Project metadata, runtime pins, frozen lockfile, dev extras.
+- `.env.example`: All settings with placeholder values.
+- `.github/workflows/ci.yml`: Lint, test (3.11/3.12 matrix), offline replay, verify-holdout, and docker-build jobs.
+- `.github/workflows/adversarial.yml`: Standalone adversarial self-check workflow (`OVERALL: PASS` gate).
