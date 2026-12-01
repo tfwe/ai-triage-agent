@@ -16,12 +16,12 @@
   "db": "data/processed-real/real-vendor.db",
   "dataset_sha256": "61d32dc2cac1f99d",
   "metrics": {
-   "decision_accuracy": 0.4865,
-   "decision_ok": 18,
+   "decision_accuracy": 0.5676,
+   "decision_ok": 21,
    "cases": 37,
    "case_pass_rate": 0.2973,
    "case_pass": 11,
-   "false_positives": 3,
+   "false_positives": 0,
    "assertion_recall": {
     "attribution": {
      "graded": 26,
@@ -91,16 +91,16 @@
    },
    "predicted_split": "9 agree / 12 disagree / 16 uncertain (section 4.1)",
    "actual": {
-    "agree": 18,
-    "disagree": 19
+    "agree": 21,
+    "disagree": 16
    },
    "per_predicted_class": {
     "agree (predict) -> disagree": 2,
     "agree (predict) -> agree": 7,
     "disagree (predict) -> disagree": 10,
     "disagree (predict) -> agree": 2,
-    "uncertain -> disagree": 7,
-    "uncertain -> agree": 9
+    "uncertain -> disagree": 4,
+    "uncertain -> agree": 12
    },
    "prediction_misses": [
     {
@@ -128,8 +128,9 @@
      "got": "IGNORE"
     }
    ],
-   "notes": "Agree = rules decision equals the expected decision. HG-012/HG-013 (predicted ISOLATE_HOST) returned IGNORE: no alert rows are visible to the rules for those targets. HG-020/HG-021 (predicted ISOLATE misfire) correctly IGNOREd."
-  }
+   "notes": "Agree = rules decision equals the expected decision. HG-012/HG-013 (predicted ISOLATE_HOST) returned IGNORE: no alert rows are visible to the rules for those targets. HG-020/HG-021 (predicted ISOLATE misfire) correctly IGNOREd. Refreshed by the wave-6 classify_ip victim-of-inbound lever: HG-018/HG-019/HG-022 (previously uncertain) now agree; the predicted split is the frozen pre-lever section-4.1 analysis, which the lever changes only on the three uncertain victim cases."
+  },
+  "refresh_note": "Refreshed 2026-12-01: wave-6 classify_ip victim-of-inbound lever; metrics re-derived live offline (21/37 = 56.76%, 0/20 FP, case_pass 11/37 unchanged); supersedes the original draw-0 (18/37 = 48.65%, 3/20 FP), preserved in git history."
  },
  "live_draws": [
   {

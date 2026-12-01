@@ -4,7 +4,7 @@
   "repo": "tfwe/ai-triage-agent",
   "pin_commit": "a8c267ec964a1f8ef0d82d95bd7ff1cbb9545d6a",
   "branch": "master",
-  "source": "Phase-1 audit Section 2 (18-claim headline-number census) with pass12 plan.md Section 4 resolutions applied; reconciled at Wave 1 to HEAD a8c267e/master: the two README-only unbacked claims (DeepSeek second holdout run; warm-prefix-cache loop diagnostics) were removed from the README and are removed here, the synthetic/public latency claims are re-pointed to docs/eval-methodology.md, and the Local 35B column claim was re-based on 2026-11-30 to the recorded ornith draws (r3-r7) with their committed recordings and then to the eight recorded draws (r3-r10, with r8-r10 judge sidecars) in the pass13-wave4 refresh; the two pre-recording-discipline draws (ornith, ornith-final) are demoted to historical context",
+  "source": "Phase-1 audit Section 2 (18-claim headline-number census) with pass12 plan.md Section 4 resolutions applied; reconciled at Wave 1 to HEAD a8c267e/master: the two README-only unbacked claims (DeepSeek second holdout run; warm-prefix-cache loop diagnostics) were removed from the README and are removed here, the synthetic/public latency claims are re-pointed to docs/eval-methodology.md, and the Local 35B column claim was re-based on 2026-11-30 to the recorded ornith draws (r3-r7) with their committed recordings and then to the eight recorded draws (r3-r10, with r8-r10 judge sidecars) in the pass13-wave4 refresh; the two pre-recording-discipline draws (ornith, ornith-final) are demoted to historical context; reconciled at Wave 6 (2026-12-01) to the classify_ip victim-of-inbound refresh: claim 9 re-based on the refreshed draw-0 record, draw0_rules_baseline updated atomically with README.md, docs/eval-methodology.md and scripts/verify_holdout_metrics.py",
   "classifications": {
     "corroborated": "backed by committed artifacts and re-checkable by the listed command",
     "corroboratable": "deterministically reproducible from committed sources by the listed command",
@@ -111,15 +111,15 @@
       "notes": "Census claim 8; CORROBORATED, unchanged."
     },
     {
-      "claim": "Stage-4b Draw 0 rules baseline - 18/37 decisions agree (48.65%), prediction split 9 agree / 12 disagree / 16 uncertain (7/9 held, 10/12 held, 9/7 uncertain split), 4 divergent cases (HG-012, HG-013, HG-020, HG-021)",
+      "claim": "Stage-4b Draw 0 rules baseline - 21/37 decisions agree (56.76%) after the wave-6 classify_ip victim-of-inbound refresh (originally 18/37 (48.65%), 3/20 benign false positives), prediction split 9 agree / 12 disagree / 16 uncertain (7/9 held, 10/12 held, 12/4 uncertain split), 4 divergent cases (HG-012, HG-013, HG-020, HG-021)",
       "readme_location": "docs/eval-methodology.md - Pass history (draw 0 checks); README.md - Results > Tier 3: real-vendor holdout table",
       "classification": "corroborated",
       "artifacts": [
         "eval/results/real-vendor-holdout-report.json",
         "eval/results/real-vendor-holdout-draw0.json"
       ],
-      "verification": "python scripts/verify_holdout_metrics.py (Step 2 offline rules re-derivation: decision_ok == 18, decision_accuracy == 0.4865)",
-      "notes": "Census claim 9; census split CORROBORATED (embedded) / CORROBORATABLE (standalone); plan Sections 3-4 resolve by committing standalone eval/results/real-vendor-holdout-draw0.json (net-new artifact) matching draw0_rules_baseline 18/37 = 48.65%."
+      "verification": "python scripts/verify_holdout_metrics.py (Step 2 offline rules re-derivation: decision_ok == 21, decision_accuracy == 0.5676)",
+      "notes": "Census claim 9; census split CORROBORATED (embedded) / CORROBORATABLE (standalone); plan Sections 3-4 resolve by committing standalone eval/results/real-vendor-holdout-draw0.json (net-new artifact) matching draw0_rules_baseline 21/37 = 56.76% after the wave-6 refresh (0/20 benign FPs; originally 18/37 = 48.65%, 3/20)."
     },
     {
       "claim": "Stage-4b redrawn live draws r1-r3 metrics - temperature 0.1, seed 7, max_tokens 5500, 12-turn cap, independent judge temperature 0.0; mean decision accuracy 62.16%, mean case-pass 5.41% / 2 of 37, unanimous pass@all3 2/37 / 5.4%, mean false positives 10/20, macro family accuracy 5.17%, absence recall 0.706, judge parse distribution 36 ok / 15 violation, replay gates all passed",
