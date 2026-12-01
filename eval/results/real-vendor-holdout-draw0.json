@@ -1184,16 +1184,16 @@
   },
   "predicted_split": "9 agree / 12 disagree / 16 uncertain (section 4.1)",
   "actual": {
-   "agree": 18,
-   "disagree": 19
+   "agree": 21,
+   "disagree": 16
   },
   "per_predicted_class": {
    "agree (predict) -> disagree": 2,
    "agree (predict) -> agree": 7,
    "disagree (predict) -> disagree": 10,
    "disagree (predict) -> agree": 2,
-   "uncertain -> disagree": 7,
-   "uncertain -> agree": 9
+   "uncertain -> disagree": 4,
+   "uncertain -> agree": 12
   },
   "prediction_misses": [
    {
@@ -1221,7 +1221,7 @@
     "got": "IGNORE"
    }
   ],
-  "notes": "Agree = rules decision equals the expected decision. HG-012/HG-013 (predicted ISOLATE_HOST) returned IGNORE: no alert rows are visible to the rules for those targets. HG-020/HG-021 (predicted ISOLATE misfire) correctly IGNOREd."
+  "notes": "Agree = rules decision equals the expected decision. HG-012/HG-013 (predicted ISOLATE_HOST) returned IGNORE: no alert rows are visible to the rules for those targets. HG-020/HG-021 (predicted ISOLATE misfire) correctly IGNOREd. Refreshed by the wave-6 classify_ip victim-of-inbound lever: HG-018/HG-019/HG-022 (previously uncertain) now agree; the predicted split is the frozen pre-lever section-4.1 analysis, which the lever changes only on the three uncertain victim cases."
  },
  "grader_revision": "Independent judge model (not the draw client), fail-closed strict parsing of the judge verdict (empty/nonconforming output grades as nonconforming, never as a pass), and replayable judge verdict sidecars. This grader change invalidates all pre-redraw draws, which have been removed; the numbers here are not comparable to them.",
  "params_provenance": "temperature/seed/max_tokens are the draw client's OpenAIClient configuration (agent/client.py: defaults temperature=0.1, seed=7, max_tokens=5500), sent as fields on every wire request. The recordings and .reqlog files store request keys, messages and responses but NOT sampling parameters, so these values cannot be cross-checked from the logs alone. The judge runs at temperature 0.0 with fail-closed strict verdict parsing."

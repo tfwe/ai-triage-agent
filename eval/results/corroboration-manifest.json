@@ -2,9 +2,9 @@
   "schema_version": 1,
   "manifest": "eval/results/corroboration-manifest.json",
   "repo": "tfwe/ai-triage-agent",
-  "pin_commit": "a8c267ec964a1f8ef0d82d95bd7ff1cbb9545d6a",
+  "pin_commit": "79d4ffeb6d4be78de4a5272ed38e9124a26c4547",
   "branch": "master",
-  "source": "Phase-1 audit Section 2 (18-claim headline-number census) with pass12 plan.md Section 4 resolutions applied; reconciled at Wave 1 to HEAD a8c267e/master: the two README-only unbacked claims (DeepSeek second holdout run; warm-prefix-cache loop diagnostics) were removed from the README and are removed here, the synthetic/public latency claims are re-pointed to docs/eval-methodology.md, and the Local 35B column claim was re-based on 2026-11-30 to the recorded ornith draws (r3-r7) with their committed recordings and then to the eight recorded draws (r3-r10, with r8-r10 judge sidecars) in the pass13-wave4 refresh; the two pre-recording-discipline draws (ornith, ornith-final) are demoted to historical context; reconciled at Wave 6 (2026-12-01) to the classify_ip victim-of-inbound refresh: claim 9 re-based on the refreshed draw-0 record, draw0_rules_baseline updated atomically with README.md, docs/eval-methodology.md and scripts/verify_holdout_metrics.py",
+  "source": "Phase-1 audit Section 2 (18-claim headline-number census) with pass12 plan.md Section 4 resolutions applied; reconciled at Wave 1 to HEAD a8c267e/master: the two README-only unbacked claims (DeepSeek second holdout run; warm-prefix-cache loop diagnostics) were removed from the README and are removed here, the synthetic/public latency claims are re-pointed to docs/eval-methodology.md, and the Local 35B column claim was re-based on 2026-11-30 to the recorded ornith draws (r3-r7) with their committed recordings and then to the eight recorded draws (r3-r10, with r8-r10 judge sidecars) in the pass13-wave4 refresh; the two pre-recording-discipline draws (ornith, ornith-final) are demoted to historical context; reconciled at Wave 6 (2026-12-01) to the classify_ip victim-of-inbound refresh: claim 9 re-based on the refreshed draw-0 record, draw0_rules_baseline updated atomically with README.md, docs/eval-methodology.md and scripts/verify_holdout_metrics.py; reconciled again in the pass14 hygiene refresh (2026-11-30): pin_commit re-pinned to the current HEAD 79d4ffe, claim 5 re-based 113 -> 122 tests (verified by pytest --collect-only), claim 9 artifacts completed with the wave-6 verifier, and claim 14 artifacts completed with the r8-r10 results, recordings and judge sidecars its prose narrates",
   "classifications": {
     "corroborated": "backed by committed artifacts and re-checkable by the listed command",
     "corroboratable": "deterministically reproducible from committed sources by the listed command",
@@ -64,16 +64,16 @@
       "notes": "Census claim 4; FLAG-UNCORROBORATED stays uncorroborated; plan Section 4 requires a Measured results footnote flagging this offline."
     },
     {
-      "claim": "Test suite count - 113 pytest tests, all offline (README Quickstart and Repository map say 113)",
-      "readme_location": "README.md - Quickstart (offline) (\"Run the offline test suite (113 tests)\"), Repository map (tests/)",
+      "claim": "Test suite count - 122 pytest tests, all offline (README Repository map says 122)",
+      "readme_location": "README.md - Quickstart (offline) (\"Run the tests\" step), Repository map (tests/)",
       "classification": "corroborated",
       "artifacts": [
         "pytest.ini",
         "tests",
         ".github/workflows/ci.yml"
       ],
-      "verification": "python -m pytest (113 passed; CI ci/tests job 113/113)",
-      "notes": "Census claim 5; FLAG-UNCORROBORATED (stale 56) resolved by plan Sections 2-4: README updated to 87, corroborated by python -m pytest and CI. Re-based on 2026-11-30 to 113 in the pass13-wave4 refresh (87 -> 89 -> 113); both README mentions updated."
+      "verification": "python -m pytest (122 passed; CI ci/tests job 122/122)",
+      "notes": "Census claim 5; FLAG-UNCORROBORATED (stale 56) resolved by plan Sections 2-4: README updated to 87, corroborated by python -m pytest and CI. Re-based on 2026-11-30 to 113 in the pass13-wave4 refresh (87 -> 89 -> 113); re-based again to 122 in the pass14 hygiene refresh (verified with pytest --collect-only -q); both README mentions updated."
     },
     {
       "claim": "Synthetic corpus parser/loader row counts (187, 82, 35 and 28 rows)",
@@ -116,7 +116,8 @@
       "classification": "corroborated",
       "artifacts": [
         "eval/results/real-vendor-holdout-report.json",
-        "eval/results/real-vendor-holdout-draw0.json"
+        "eval/results/real-vendor-holdout-draw0.json",
+        "scripts/verify_holdout_metrics.py"
       ],
       "verification": "python scripts/verify_holdout_metrics.py (Step 2 offline rules re-derivation: decision_ok == 21, decision_accuracy == 0.5676)",
       "notes": "Census claim 9; census split CORROBORATED (embedded) / CORROBORATABLE (standalone); plan Sections 3-4 resolve by committing standalone eval/results/real-vendor-holdout-draw0.json (net-new artifact) matching draw0_rules_baseline 21/37 = 56.76% after the wave-6 refresh (0/20 benign FPs; originally 18/37 = 48.65%, 3/20)."
@@ -228,13 +229,22 @@
         "eval/results/public-holdout-ornith-r5.json",
         "eval/results/public-holdout-ornith-r6.json",
         "eval/results/public-holdout-ornith-r7.json",
+        "eval/results/public-holdout-ornith-r8.json",
+        "eval/results/public-holdout-ornith-r9.json",
+        "eval/results/public-holdout-ornith-r10.json",
+        "eval/results/public-holdout-ornith-r8.judge.json",
+        "eval/results/public-holdout-ornith-r9.judge.json",
+        "eval/results/public-holdout-ornith-r10.judge.json",
         "eval/recordings/public-ornith-r3-holdout.jsonl",
         "eval/recordings/public-ornith-r4-holdout.jsonl",
         "eval/recordings/public-ornith-r5-holdout.jsonl",
         "eval/recordings/public-ornith-r6-holdout.jsonl",
-        "eval/recordings/public-ornith-r7-holdout.jsonl"
+        "eval/recordings/public-ornith-r7-holdout.jsonl",
+        "eval/recordings/public-ornith-r8-holdout.jsonl",
+        "eval/recordings/public-ornith-r9-holdout.jsonl",
+        "eval/recordings/public-ornith-r10-holdout.jsonl"
       ],
-      "verification": "REPLAY_PATH=eval/recordings/public-ornith-r3-holdout.jsonl .venv/bin/python -m eval.run_evals --mode replay --dataset eval/datasets/public.json --split holdout --cases-dir data/public/cases --no-build --label ci-replay-ornith-r3 and the equivalent r4 and r5 replays (REPLAY_PATH=eval/recordings/public-ornith-r4-holdout.jsonl --label ci-replay-ornith-r4; REPLAY_PATH=eval/recordings/public-ornith-r5-holdout.jsonl --label ci-replay-ornith-r5; all three in CI replay-eval) and the r6, r7, r8, r9 and r10 replays (REPLAY_PATH=eval/recordings/public-ornith-r6-holdout.jsonl --label ci-replay-ornith-r6; REPLAY_PATH=eval/recordings/public-ornith-r7-holdout.jsonl --label ci-replay-ornith-r7; REPLAY_PATH=eval/recordings/public-ornith-r8-holdout.jsonl --label ci-replay-ornith-r8; REPLAY_PATH=eval/recordings/public-ornith-r9-holdout.jsonl --label ci-replay-ornith-r9; REPLAY_PATH=eval/recordings/public-ornith-r10-holdout.jsonl --label ci-replay-ornith-r10); all eight replay with 0 mismatches; also python scripts/adversarial_check.py --harness-root . (section 5)",
+      "verification": "REPLAY_PATH=eval/recordings/public-ornith-r3-holdout.jsonl .venv/bin/python -m eval.run_evals --mode replay --dataset eval/datasets/public.json --split holdout --cases-dir data/public/cases --no-build --label ci-replay-ornith-r3 and the equivalent r4 and r5 replays (REPLAY_PATH=eval/recordings/public-ornith-r4-holdout.jsonl --label ci-replay-ornith-r4; REPLAY_PATH=eval/recordings/public-ornith-r5-holdout.jsonl --label ci-replay-ornith-r5; all three in CI replay-eval, joined there by the r6-r10 replays in the pass14 hygiene refresh) and the r6, r7, r8, r9 and r10 replays (REPLAY_PATH=eval/recordings/public-ornith-r6-holdout.jsonl --label ci-replay-ornith-r6; REPLAY_PATH=eval/recordings/public-ornith-r7-holdout.jsonl --label ci-replay-ornith-r7; REPLAY_PATH=eval/recordings/public-ornith-r8-holdout.jsonl --label ci-replay-ornith-r8; REPLAY_PATH=eval/recordings/public-ornith-r9-holdout.jsonl --label ci-replay-ornith-r9; REPLAY_PATH=eval/recordings/public-ornith-r10-holdout.jsonl --label ci-replay-ornith-r10); all eight replay with 0 mismatches; also python scripts/adversarial_check.py --harness-root . (section 5)",
       "notes": "Census claim 14; re-based on 2026-11-30 with the recorded r6 and r7 draws, and on 2026-11-30 (pass13-wave4 refresh) with the recorded r8, r9 and r10 draws (judge sidecars committed) - the mean of the eight recorded draws is 8.4/14 (59.8%), which trails the rules baseline, and the table headline is the eight-draw mean; ornith and ornith-final (11/14, best-ever draw) are demoted to historical context. Draws land five below and three at rules; the r8-r10 draws are three same-outcome draws (deterministic trajectory at temp 0.1/seed 7 on the current serving stack), all missing CIC-192-168-10-9, which r6/r7 caught. Effective sample size disclosed: 8 draws / 6 distinct trajectories, trajectory-weighted mean 51/6 = 8.5/14 (context only); the CIC-192-168-10-9 flip has an error analysis in docs/eval-methodology.md (serving-trajectory variance, not causal attribution)."
     },
     {
