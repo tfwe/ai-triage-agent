@@ -151,3 +151,136 @@ def test_is_external_unparseable_value_is_not_external():
     assert _is_external("HOST-WIN-A") is False
     assert _is_external("not-an-ip") is False
     assert _is_external("") is False
+
+
+# --- Victim-of-inbound vs actor (internal targets) -------------------------
+
+
+def test_victim_of_inbound_attempt_alert_is_not_isolated(db_path):
+    """Alert text describing an inbound attack ATTEMPT against the target is
+    victim evidence, not a hostile verdict for the target."""
+    path = make_db(
+        db_path,
+        alerts=[
+            alert_row(
+                "203.0.113.60",
+                "ET EXPLOIT NETGEAR WNR2000v5 hidden_lang_avi Stack Overflow "
+                "(CVE-2016-10174) Attempted Administrator Privilege Gain",
+                dst_ip="100.64.2.212",
+            ),
+            alert_row(
+                "203.0.113.71",
+                "ET SCAN Non-Allowed Host Tried to Connect to MySQL Server "
+                "(Attempted Information Leak)",
+                dst_ip="100.64.2.212",
+            ),
+        ],
+        network=[
+            session_row(f"v{i}", "203.0.113.60", "100.64.2.212", port=8080, sent=300, received=900)
+            for i in range(6)
+        ],
+    )
+
+    verdict = classify("100.64.2.212", db_path=path)
+
+    assert verdict.decision == "IGNORE"
+
+
+def test_victim_alert_text_survives_as_evidence_without_a_verdict(db_path):
+    """The suppressed verdict still surfaces the keyword text as evidence."""
+    path = make_db(
+        db_path,
+        alerts=[
+            alert_row(
+                "203.0.113.60",
+                "ET EXPLOIT NETGEAR WNR2000v5 Stack Overflow Attempted "
+                "Administrator Privilege Gain",
+                dst_ip="100.64.2.212",
+            ),
+        ],
+    )
+
+    verdict = classify("100.64.2.212", db_path=path)
+
+    assert verdict.decision == "IGNORE"
+    assert any("exploit" in item.lower() for item in verdict.evidence)
+
+
+def test_actor_alert_from_target_still_isolates(db_path):
+    """Keyword hits on alerts whose session originates FROM the target are
+    actor-grade evidence and still fire ISOLATE_HOST."""
+    path = make_db(
+        db_path,
+        alerts=[
+            alert_row(
+                "100.64.2.212",
+                "ET SCAN masscan scanning 203.0.113.0/24",
+                dst_ip="203.0.113.99",
+            ),
+            alert_row(
+                "203.0.113.71",
+                "ET SCAN Non-Allowed Host Tried to Connect to MySQL Server "
+                "(Attempted Information Leak)",
+                dst_ip="100.64.2.212",
+            ),
+        ],
+    )
+
+    verdict = classify("100.64.2.212", db_path=path)
+
+    assert verdict.decision == "ISOLATE_HOST"
+
+
+def test_beacon_like_outbound_flow_overrides_victim_alerts(db_path):
+    """Beacon-like outbound flows from the target keep the hostile verdict
+    even when the alert text describes inbound attempts against it."""
+    sessions = [
+        session_row(
+            f"b{i}",
+            "100.64.2.212",
+            "203.0.113.9",
+            port=443,
+            sent=412,
+            received=88,
+            ts=1778422560.0 + i * 60,
+        )
+        for i in range(21)
+    ]
+    path = make_db(
+        db_path,
+        alerts=[
+            alert_row(
+                "203.0.113.71",
+                "ET SCAN Non-Allowed Host Tried to Connect to MySQL Server "
+                "(Attempted Information Leak)",
+                dst_ip="100.64.2.212",
+            ),
+        ],
+        network=sessions,
+    )
+
+    verdict = classify("100.64.2.212", db_path=path)
+
+    assert verdict.decision == "ISOLATE_HOST"
+    assert verdict.score >= 40
+
+
+def test_c2_infrastructure_framing_still_isolates(db_path):
+    '''"Beacon receiver ... (C2 candidate)" text names the target as C2
+    infrastructure — the sink bots report to — not as the thing under attack,
+    so the keyword verdict stays.'''
+    path = make_db(
+        db_path,
+        alerts=[
+            alert_row(
+                "",
+                "Beacon receiver: 57 flows from 7 internal hosts to "
+                "100.64.2.212 (C2 candidate)",
+                dst_ip="100.64.2.212",
+            ),
+        ],
+    )
+
+    verdict = classify("100.64.2.212", db_path=path)
+
+    assert verdict.decision == "ISOLATE_HOST"

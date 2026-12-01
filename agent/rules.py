@@ -297,6 +297,47 @@ def _beacon_like(sessions: list[dict]) -> bool:
     return max(sizes) <= average * 2.0
 
 
+def _actor_alert_hits(alerts: list[dict], target: str) -> list[str]:
+    """Alert keyword hits that frame the TARGET as the hostile actor.
+
+    An internal host whose only hostile signal is alert text describing an
+    inbound attack attempt against it — target as ``dest_ip`` with
+    "Attempted …" / "Tried to Connect …" language — is a victim, not the
+    actor: the attacker is the remote party, so that text is evidence, not a
+    verdict. Two kinds of keyword text still frame the target as actor:
+
+    - alerts whose alerted session originates FROM the target (target as
+      ``src_ip``): the hostile activity described starts there;
+    - alerts that name the target as hostile infrastructure rather than
+      describing an attack on it (e.g. "Beacon receiver … (C2 candidate)",
+      trojan detection): inbound C2 callbacks make the target the sink the
+      botnet reports to, not the thing being attacked.
+    """
+    hits: list[str] = []
+    for row in alerts:
+        text = _text_of([row])
+        row_hits = [kw for kw in MALICIOUS_ALERT_KEYWORDS if kw in text]
+        if row.get("src_ip") == target:
+            new_hits = row_hits
+        elif _attempt_language(text):
+            # Victim-of-inbound framing: an attack attempt against the
+            # target's service. Keyword text alone must not isolate the
+            # target; the flow signals and src-side alerts decide instead.
+            continue
+        else:
+            new_hits = row_hits
+        hits.extend(kw for kw in new_hits if kw not in hits)
+    return hits
+
+
+_ATTEMPT_MARKERS = ("attempted", "tried to")
+
+
+def _attempt_language(text: str) -> bool:
+    """True when alert text describes an attempted attack against a service."""
+    return any(marker in text for marker in _ATTEMPT_MARKERS)
+
+
 def classify_ip(target: str, db_path: str | None = None) -> RuleVerdict:
     alerts = _alert_rows_for_ip(target, db_path)
     inbound = _sessions_to_ip(target, db_path)
@@ -308,7 +349,13 @@ def classify_ip(target: str, db_path: str | None = None) -> RuleVerdict:
 
     if not _is_external(target):
         flow_score, flow_evidence = _flow_signals(target, db_path)
-        if malicious_hits or flow_score >= ISOLATE_THRESHOLD:
+        # Victim/actor split: keyword hits on text about sessions the target
+        # received (target as dest_ip) describe an attack against it, so they
+        # are evidence only. Beacon-like flows or genuine actor alerts
+        # (target as src_ip) still fire ISOLATE_HOST.
+        actor_hits = _actor_alert_hits(alerts, target)
+        suppressed = [kw for kw in malicious_hits if kw not in actor_hits]
+        if actor_hits or flow_score >= ISOLATE_THRESHOLD:
             return RuleVerdict(
                 decision="ISOLATE_HOST",
                 confidence_score=min(90, 55 + flow_score // 3),
@@ -317,14 +364,23 @@ def classify_ip(target: str, db_path: str | None = None) -> RuleVerdict:
                     + ("; ".join(flow_evidence[:3]) if flow_evidence else "alert signatures")
                 ),
                 score=max(flow_score, 45),
-                evidence=flow_evidence or [f"alert text: {', '.join(malicious_hits[:3])}"],
+                evidence=(
+                    flow_evidence
+                    or [f"outbound alert text: {', '.join(actor_hits[:3])}"]
+                ),
             )
         return RuleVerdict(
             decision="IGNORE",
             confidence_score=45,
             reasoning=f"{target} is an internal address with no hostile evidence.",
             score=flow_score,
-            evidence=flow_evidence,
+            evidence=(
+                flow_evidence
+                or [
+                    "victim-of-inbound alert text (no actor verdict): "
+                    f"{', '.join(suppressed[:3])}"
+                ]
+            ),
         )
 
     if malicious_hits:

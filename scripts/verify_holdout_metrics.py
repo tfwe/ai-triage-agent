@@ -10,8 +10,8 @@ principles, entirely inside a tempfile.TemporaryDirectory():
      families.
   2. temp-dir rebuilds: the 6 real-vendor parsers + database.ingest_processed
      (4996 endpoint_events / 165 network_traffic / 8000 alerts), the rules
-     baseline via evaluate_rules_v2 + summarise_v2 (decision_ok 18, accuracy
-     0.4865), the synthetic corpus_build counts (187/82/35/28), and the
+     baseline via evaluate_rules_v2 + summarise_v2 (decision_ok 21, accuracy
+     0.5676), the synthetic corpus_build counts (187/82/35/28), and the
      pass-8 offline replay of the 9 pinned targets against the pinned
      recording (decision equality with real-vendor-run.json).
   3. socket-blocked replay: socket.socket fails closed; all 17 judge-sidecar
@@ -68,7 +68,7 @@ STAGES = (
 
 # Pinned expectations (all re-derived below; the constants are the targets).
 EXP_INGEST = {"endpoint_events": 4996, "network_traffic": 165, "alerts": 8000}
-EXP_RULES = {"decision_ok": 18, "decision_accuracy": 0.4865}
+EXP_RULES = {"decision_ok": 21, "decision_accuracy": 0.5676}
 EXP_SYNTH = {"endpoint_events": 187, "network_traffic": 82, "alerts": 35,
              "firewall_events": 28}
 EXP_AGGREGATE = {
@@ -310,7 +310,7 @@ def main() -> int:
         require(rules_summary["decision_ok"] == EXP_RULES["decision_ok"]
                 and rules_summary["decision_accuracy"]
                 == EXP_RULES["decision_accuracy"],
-                "rules baseline does not match the pinned 18/0.4865")
+                "rules baseline does not match the pinned 21/0.5676")
 
         # ---- step 2c: temp-dir synthetic corpus_build -----------------
         with contextlib.redirect_stdout(io.StringIO()):
@@ -454,7 +454,7 @@ def main() -> int:
           f"(17 attack / 20 benign) families=29")
     print("  real-vendor rebuild: endpoint_events=4996 network_traffic=165 "
           "alerts=8000")
-    print("  rules baseline: decision_ok=18/37 decision_accuracy=0.4865")
+    print("  rules baseline: decision_ok=21/37 decision_accuracy=0.5676")
     print("  synthetic corpus_build: endpoint_events=187 network_traffic=82 "
           "alerts=35 firewall_events=28")
     print("  pass-8 offline replay: 9/9 targets match real-vendor-run.json")
