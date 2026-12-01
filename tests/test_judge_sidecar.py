@@ -303,3 +303,60 @@ def test_judged_replay_scores_once_a_valid_sidecar_covers_the_result(
     ])
 
     assert exit_code == 0
+
+
+def test_v1_style_sidecar_without_assertions_is_refused_in_judged_mode(
+    offline_run, monkeypatch
+):
+    """Lock test for the judged gate's completeness semantics: a v1-style
+    sidecar (absence_ok=null, no per-assertion verdicts) is schema-valid and
+    hash-correct, but the case was never graded -- --require-judge-sidecar
+    refuses to score it, while the default judge-off path still scores the
+    same draw unchanged."""
+    judged_settings(monkeypatch)
+    results, dataset, cases_root = offline_run
+    result = write_result(results / "joff.json")
+
+    # v1 pattern: the sidecar writer saw a draw whose absence outcome was
+    # never graded and carries zero per-assertion verdicts. Everything else
+    # (schema, parent hash, judge metadata) is well-formed.
+    v1_row = {"id": "CASE-JSC", "absence_ok": None, "error": None, "absence_judge": []}
+    write_judge_sidecar(result, draw_id="joff", mode="record", rows=[v1_row])
+    with open(str(result)[:-5] + ".judge.json", encoding="utf-8") as handle:
+        data = json.load(handle)
+    entry = data["verdicts"][0]
+    assert data["judge_configured"] is True  # exercised the judged branch
+    assert entry["absence_ok"] is None
+    assert entry["assertions"] == []
+
+    # The validator's only complaint is incompleteness: absence_ok=null and
+    # the empty assertions list are both rejected as "never graded".
+    problems = validate_judge_sidecar(result)
+    assert any("absence outcome was never graded" in p for p in problems)
+    assert any("no per-assertion verdicts" in p for p in problems)
+    # No schema/hash problems: the refusal is purely completeness-based.
+    assert all("incomplete verdict" in p for p in problems)
+
+    # Judged gate: refuses to score (fires before scoring, like the other
+    # judged-replay tests).
+    with pytest.raises(SystemExit) as excinfo:
+        eval_main([
+            "--mode", "replay", "--rules-only", "--no-build",
+            "--require-judge-sidecar",
+            "--dataset", dataset, "--cases-dir", cases_root, "--label", "joff",
+        ])
+    assert excinfo.value.code not in (0, None)
+    assert "refusing to score" in str(excinfo.value)
+    # The gate refused before scoring: the result file still holds the
+    # original fake body, not a fresh score.
+    with open(result, encoding="utf-8") as handle:
+        assert json.load(handle) == {"schema": "v2-assertions"}
+
+    # Same sidecar, default permissive path: judge-off scoring is unaffected
+    # and the draw still scores.
+    exit_code = eval_main([
+        "--mode", "replay", "--rules-only", "--no-build",
+        "--dataset", dataset, "--cases-dir", cases_root, "--label", "joff",
+    ])
+    assert exit_code == 0
+    assert (results / "joff.json").exists()
